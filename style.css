@@ -307,4 +307,12 @@ input[type=range]{flex:1;accent-color:var(--accent)}
 .compte-l .btn{margin-left:auto}.compte-l .btn.danger{color:var(--rouge)}
 .res:has(.suites){align-items:flex-start;padding-top:8px;padding-bottom:12px}.suites{display:flex;gap:14px;margin-top:5px}.suites .lien{font-size:12px;color:var(--accent);padding:0;text-decoration:none}
 .entree form button[type=button]{background:var(--c-actif);color:var(--c-encre)}
+.tel-fond{position:fixed;inset:0;z-index:90;display:grid;place-items:center;padding:24px;background:rgba(10,12,16,.46);animation:tel-fond .18s ease-out}
+.tel-carte{width:min(620px,100%);max-height:100%;overflow:auto;background:var(--plan);border-radius:20px;box-shadow:var(--ombre);padding:28px;animation:tel-carte .26s cubic-bezier(.2,.9,.3,1)}
+.tel-carte h2{font-size:21px;font-weight:650;letter-spacing:-.02em;padding:0 0 8px;position:static;background:none}.tel-carte>p{color:var(--encre2);line-height:1.5}
+.tel-corps{display:flex;gap:26px;align-items:center;margin:22px 0 14px}.tel-corps img{flex:none;border-radius:14px;box-shadow:var(--ombre-p)}
+.tel-corps ol{list-style:none;margin:0;padding:0;counter-reset:t;display:grid;gap:12px}.tel-corps li{counter-increment:t;display:flex;gap:11px;line-height:1.4}.tel-corps li::before{content:counter(t);flex:none;width:23px;height:23px;border-radius:50%;background:var(--creux);display:grid;place-items:center;font-size:12px;font-weight:600}
+.tel-pied{display:flex;justify-content:flex-end}
+@keyframes tel-fond{from{opacity:0}}@keyframes tel-carte{from{opacity:0;transform:scale(.97)}}
+@media (prefers-reduced-motion:reduce){.tel-fond,.tel-carte{animation:none}}
 @media (max-width:860px){.cote{display:none}}

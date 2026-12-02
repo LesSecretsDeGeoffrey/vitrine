@@ -32,11 +32,13 @@ export function taille(largeur, hauteur) {
 export function statut(p, ctx) {
   if (!p.quand) return 'reserve';
   /* seuls comptent les réseaux reliés, ou déjà en route ; les autres sont signalés à part */
-  const l = NOMS.filter((n) => p.reseaux[n] && (ctx.relies.has(n) || ctx.envois.has(`${p.id}:${n}`))).map((n) => ctx.envois.get(`${p.id}:${n}`)?.etat);
+  const la = NOMS.filter((n) => p.reseaux[n] && (ctx.relies.has(n) || ctx.envois.has(`${p.id}:${n}`))), l = la.map((n) => ctx.envois.get(`${p.id}:${n}`)?.etat), tik = l[la.indexOf('tiktok')], auto = l.filter((e, k) => la[k] !== 'tiktok');
   if (l.length && l.every((e) => e === 'publie')) return 'publie';
   if (l.some((e) => e === 'echec')) return 'echec';
   if (l.some((e) => e === 'a_verifier')) return 'verifier';
-  if (l.some((e) => e === 'en_cours') || (p.quand <= ctx.maintenant && l.some((e) => e === 'prevu' || e === 'prepare'))) return 'sort';
+  if (auto.some((e) => e === 'en_cours') || (p.quand <= ctx.maintenant && auto.some((e) => e === 'prevu' || e === 'prepare'))) return 'sort';
+  /* TikTok : le rappel est parti, c'est lui qui publie */
+  if (tik === 'en_cours' || (p.quand <= ctx.maintenant && ['prevu', 'prepare'].includes(tik))) return 'iphone';
   if (l.some((e) => e === 'publie')) return 'partiel';
   if (p.quand <= ctx.maintenant) return 'passe';
   return p.brouillon ? 'brouillon' : 'programme';
@@ -47,12 +49,13 @@ export function etatReseau(p, n, ctx) {
   if (e?.etat === 'publie') return ['ok', e.le ? `Publié à ${heure(e.le)}` : 'Publié'];
   if (e?.etat === 'echec') return ['rate', e.erreur || 'Rien n’est sorti'];
   if (e?.etat === 'a_verifier') return ['rate', e.erreur || 'À vérifier sur le réseau'];
-  if (e?.etat === 'en_cours') return ['', 'Sort en ce moment'];
+  if (e?.etat === 'en_cours') return n === 'tiktok' ? ['ambre', 'À publier depuis ton iPhone'] : ['', 'Sort en ce moment'];
   if (!ctx.relies.has(n)) return ['ambre', 'Pas encore relié'];
   if (ctx.soucis?.get(n)) return ['rate', ctx.soucis.get(n)];
-  if (e && p.quand && p.quand <= ctx.maintenant) return ['', 'Sort en ce moment'];
+  if (e && p.quand && p.quand <= ctx.maintenant) return ['', n === 'tiktok' ? 'Le rappel part' : 'Sort en ce moment'];
   if (!p.quand) return ['', 'Pas encore de date'];
   if (p.quand <= ctx.maintenant) return ['ambre', 'Heure passée, rien n’est sorti'];
+  if (n === 'tiktok') return ['', p.brouillon ? 'Rappel sur ton iPhone' : `Rappel sur ton iPhone à ${heure(p.quand)}`];
   return ['', p.brouillon ? 'Partira tout seul' : `Part tout seul à ${heure(p.quand)}`];
 }
 export function verifs(p, v, ctx) {
@@ -76,6 +79,7 @@ export function verifs(p, v, ctx) {
   if (v.etat === 'envoyee' && v.octets && v.octets < v.octetsOrigine * 0.97 && (v.octets * 8) / v.secondes < 3e6) r.push(['ambre', 'Vidéo longue : sa qualité baisse pour tenir dans 50 Mo']);
   const trop1 = NOMS.filter((n) => x[n] && (p.propre[n] ?? p.legende).length > LIM[n]);
   r.push(trop1.length ? ['rate', `Légende trop longue pour ${trop1.map((n) => RES[n]).join(' et ')}`] : p.legende.trim() ? ['', 'Légende écrite'] : ['ambre', 'La légende est vide']);
+  if (x.youtube && !p.ytTitre.trim()) r.push(['ambre', 'Titre YouTube vide : le nom du post servira']);
   r.push(p.couv ? ['', p.couv.mode === 'photo' ? 'Couverture : ta photo' : 'Couverture choisie'] : ['ambre', 'Couverture pas encore choisie']);
   if (loin.length) r.push(['ambre', loin.length === NOMS.filter((n) => x[n]).length ? 'Aucun compte relié : rien ne partira' : `${loin.map((n) => RES[n]).join(', ')} : pas encore relié`]);
   return r;

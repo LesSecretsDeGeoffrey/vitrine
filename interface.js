@@ -1,8 +1,8 @@
 /* Écran de Vitrine : calendrier, réserve, listes, éditeur, couvertures, réglages. Les règles sont dans logique.js,
    les données dans atelier.js. Issu de la maquette 3 validée le 02/12/2026. */
-import { RES, NOMS, LIM, JOURS, JL, MOIS, MC, dx2, heure, iso, jour0, plusJ, rangJ, lundi, memeJ, duree, minute, borne, quandDit, mo, trop, statut, etatReseau, verifs, blocage, fige } from './logique.js?v=bd3232e716';
-import { calme, R, B, V, anime, stoppe, poserSeg } from './mouvement.js?v=bd3232e716';
-import { creerAtelier } from './atelier.js?v=bd3232e716';
+import { RES, NOMS, LIM, JOURS, JL, MOIS, MC, dx2, heure, iso, jour0, plusJ, rangJ, lundi, memeJ, duree, minute, borne, quandDit, mo, trop, statut, etatReseau, verifs, blocage, fige } from './logique.js?v=035d7083eb';
+import { calme, R, B, V, anime, stoppe, poserSeg } from './mouvement.js?v=035d7083eb';
+import { creerAtelier } from './atelier.js?v=035d7083eb';
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const ICO = {
@@ -132,9 +132,9 @@ function dessinerMois() {
 }
 
 /* ---------- listes ---------- */
-const ETATS = { sort: 'Sort en ce moment', reserve: 'En réserve', brouillon: 'Brouillon', programme: 'Programmé', passe: 'Heure passée', publie: 'Publié', partiel: 'En partie publié', echec: 'Échec', verifier: 'À vérifier' };
+const ETATS = { sort: 'Sort en ce moment', iphone: 'À publier sur TikTok', reserve: 'En réserve', brouillon: 'Brouillon', programme: 'Programmé', passe: 'Heure passée', publie: 'Publié', partiel: 'En partie publié', echec: 'Échec', verifier: 'À vérifier' };
 function rangee(p) {
-  return `<button class="ligne-post ${cacheF(p) ? 'filtre' : ''}" data-id="${p.id}"><b>${heure(p.quand)}</b><img src="${mini(p)}" alt=""><span class="d"><b>${ech(p.titre || 'Sans nom')}</b><span>${ech(p.legende.split('\n')[0] || 'Pas encore de légende')}</span></span><span class="etats"><span class="nets">${NOMS.filter((n) => p.reseaux[n]).map((n) => net(n, etat(p, n)[0] === 'rate' ? 'rate' : '')).join('')}</span><em class="${rate(p) ? 'rate' : st(p) === 'programme' ? 'accent' : st(p) === 'passe' ? 'ambre' : ''}">${souci(p) ? 'Vidéo pas en ligne' : ETATS[st(p)]}</em></span></button>`;
+  return `<button class="ligne-post ${cacheF(p) ? 'filtre' : ''}" data-id="${p.id}"><b>${heure(p.quand)}</b><img src="${mini(p)}" alt=""><span class="d"><b>${ech(p.titre || 'Sans nom')}</b><span>${ech(p.legende.split('\n')[0] || 'Pas encore de légende')}</span></span><span class="etats"><span class="nets">${NOMS.filter((n) => p.reseaux[n]).map((n) => net(n, etat(p, n)[0] === 'rate' ? 'rate' : '')).join('')}</span><em class="${rate(p) ? 'rate' : st(p) === 'programme' ? 'accent' : ['passe', 'iphone'].includes(st(p)) ? 'ambre' : ''}">${souci(p) ? 'Vidéo pas en ligne' : ETATS[st(p)]}</em></span></button>`;
 }
 function dessinerListe(el, l, vide) {
   let j = '', h = '';
@@ -405,7 +405,8 @@ function remplirMilieu() {
 function suites(n) {
   const e = A.envois.get(`${source}:${n}`); if (!e) return ''; const l = [];
   if (e.etat === 'publie' && /^https:\/\//.test(e.lien || '')) l.push(`<a class="lien" href="${ech(e.lien)}" target="_blank" rel="noopener">Voir</a>`);
-  if (e.etat === 'echec' || e.etat === 'a_verifier') l.push(`<button class="lien" data-faire="reessayer" data-r="${n}">Réessayer</button>`); if (e.etat === 'a_verifier') l.push(`<button class="lien" data-faire="sorti" data-r="${n}">Il est bien sorti</button>`);
+  if (e.etat === 'en_cours' && n === 'tiktok') l.push(`<button class="lien" data-faire="sorti" data-r="${n}">C’est publié</button>`);
+  if (e.etat === 'echec' || e.etat === 'a_verifier') l.push(`<button class="lien" data-faire="reessayer" data-r="${n}">Réessayer</button>`); if (e.etat === 'a_verifier') l.push(`<button class="lien" data-faire="sorti" data-r="${n}">${n === 'tiktok' ? 'C’est publié' : 'Il est bien sorti'}</button>`);
   return `${e.avis && e.etat === 'publie' ? `<small class="ambre">${ech(e.avis)}</small>` : ''}${l.length ? `<span class="suites">${l.join('')}</span>` : ''}`;
 }
 function remplirDroite() {
@@ -415,8 +416,8 @@ function remplirDroite() {
   $$('.bascule[data-n]', z).forEach((x) => { x.onclick = () => { const n = x.dataset.n; if (b.reseaux[n] && NOMS.filter((k) => b.reseaux[k]).length === 1) { dire('Garde au moins un réseau'); return; } b.reseaux[n] = !b.reseaux[n]; modif = true; x.setAttribute('aria-checked', b.reseaux[n]); const l = x.closest('.res'), [c, t] = etat(b, n); l.classList.toggle('off', !b.reseaux[n]); $('small', l).className = c; $('small', l).textContent = t; majOnglets(); remplirVerifs(); }; });
   $$('[data-faire]', z).forEach((x) => { x.onclick = async () => {
     /* réessayer un envoi douteux pourrait le sortir deux fois : on demande d'abord d'aller voir */
-    if (x.dataset.faire === 'reessayer' && A.envois.get(`${source}:${x.dataset.r}`)?.etat === 'a_verifier' && !x.dataset.sur) { x.dataset.sur = 1; x.textContent = `Pas sur ${RES[x.dataset.r]} ? Réessayer`; return; }
-    x.disabled = true; try { await A.serveur({ action: 'envoi', faire: x.dataset.faire, post: source, reseau: x.dataset.r }); await A.relire(); dire(x.dataset.faire === 'sorti' ? 'Noté comme sorti' : 'Il repart dans la minute'); if (b) { remplirDroite(); remplirPied(); } } catch (e) { dire(e.message); x.disabled = false; }
+    if (x.dataset.faire === 'reessayer' && A.envois.get(`${source}:${x.dataset.r}`)?.etat === 'a_verifier' && !x.dataset.sur) { x.dataset.sur = 1; x.textContent = `Pas sur ${RES[x.dataset.r]} ? ${x.dataset.r === 'tiktok' ? 'Rappeler' : 'Réessayer'}`; return; }
+    x.disabled = true; try { await A.serveur({ action: 'envoi', faire: x.dataset.faire, post: source, reseau: x.dataset.r }); await A.relire(); dire(x.dataset.faire === 'sorti' ? 'Noté comme sorti' : x.dataset.r === 'tiktok' ? 'Le rappel repart dans la minute' : 'Il repart dans la minute'); if (b) { remplirDroite(); remplirPied(); } } catch (e) { dire(e.message); x.disabled = false; }
   }; });
   majPastille(); if (pub) return;
   const demain = plusJ(jour0(new Date()), 1), bm = meilleurMoment(), vites = [...(bm ? [[`Pic ${JL[rangJ(bm)].slice(0, 3)}. ${heure(bm)}`, bm]] : []), ['Ce soir', creneauLibre(new Date())], ['Demain 12:00', new Date(demain.getFullYear(), demain.getMonth(), demain.getDate(), 12)], ['Demain 18:45', new Date(demain.getFullYear(), demain.getMonth(), demain.getDate(), 18, 45)]];
@@ -426,7 +427,7 @@ function remplirDroite() {
   $('#e-date').onchange = lu; $('#e-heure').onchange = lu; remplirVerifs();
 }
 function remplirVerifs() { const z = $('#e-ver'); if (z) z.innerHTML = verifs(b, { ...vid(b), convoi: A.etatVideo(b.video) }, ctx()).map(([c, t]) => `<div class="verif ${c}">${c ? ALERTE : COCHE}<span>${ech(t)}</span></div>`).join(''); majPastille(); }
-function majPastille() { const z = $('#e-past'); if (!z || !b) return; const e = st(b); z.className = `pastille ${{ publie: 'ok', programme: 'accent', echec: 'rate', verifier: 'rate', passe: 'ambre' }[e] || ''}`; z.textContent = ETATS[e]; majOk(); }
+function majPastille() { const z = $('#e-past'); if (!z || !b) return; const e = st(b); z.className = `pastille ${{ publie: 'ok', programme: 'accent', echec: 'rate', verifier: 'rate', passe: 'ambre', iphone: 'ambre' }[e] || ''}`; z.textContent = ETATS[e]; majOk(); }
 /* le bouton dit toujours pourquoi il est fermé */
 function majOk() { const z = $('#e-ok'); if (!z || !b) return; const non = blocage(b, vid(b)); z.disabled = !!non; z.textContent = non || (b.brouillon ? `Programmer ${JL[rangJ(b.quand)]} ${b.quand.getDate()} à ${heure(b.quand)}` : 'Enregistrer'); }
 function remplirPied() {
@@ -565,31 +566,45 @@ function majPlace() {
   const { place, placeMax } = A.etat(), z = $('#r-place'); if (!z) return; const k = place === null ? 0 : place / placeMax;
   z.innerHTML = place === null ? '<p class="note">Pas encore lue</p>' : `<div class="jauge"><i style="width:${Math.min(100, k * 100).toFixed(1)}%"></i></div><p>${mo(place)} sur 1 Go</p>`;
 }
-const META = ['instagram', 'facebook'];
+const FENETRE = { instagram: 'Facebook', facebook: 'Facebook', youtube: 'Google' };
 function ligneCompte(n) {
   const r = A.relies.get(n), jours = r?.a_refaire_le ? Math.ceil((new Date(r.a_refaire_le) - new Date()) / 864e5) : null, vieux = jours !== null && jours < 15;
-  const dit = r ? (r.souci ? ['rate', r.souci] : vieux ? ['ambre', `${r.nom}, à relier de nouveau d’ici ${Math.max(0, jours)} jours`] : ['ok', r.nom]) : META.includes(n) ? ['ambre', 'Pas encore relié'] : ['', n === 'youtube' ? 'Prochaine étape' : 'Après YouTube, dossier à faire accepter par TikTok'];
-  const bout = !META.includes(n) ? '' : r && !r.souci && !vieux ? `<button class="btn nu" data-delier="${n}">Délier</button>` : `<button class="btn plein" data-relier>${r ? 'Relier de nouveau' : 'Relier'}</button>`;
+  const dit = r ? (r.souci ? ['rate', r.souci] : vieux ? ['ambre', `${r.nom}, à relier de nouveau d’ici ${Math.max(0, jours)} jours`] : ['ok', r.nom]) : ['ambre', n === 'tiktok' ? 'Pas encore relié : rappel sur ton iPhone à l’heure du post' : 'Pas encore relié'];
+  const bout = r && !r.souci && !vieux ? `<button class="btn nu" data-delier="${n}">Délier</button>` : `<button class="btn plein" data-relier="${n}">${r ? 'Relier de nouveau' : 'Relier'}</button>`;
   return `<div class="res compte-l">${net(n)}<span><b>${RES[n]}</b><small class="${dit[0]}">${ech(dit[1])}</small></span>${bout}</div>`;
 }
-async function relierMeta(x) {
-  x.disabled = true; const av = x.textContent; x.textContent = 'Ouverture de Facebook';
-  try { const r = await A.serveur({ action: 'ouvrir' }); if (r.adresse && /^https:\/\/www\.facebook\.com\//.test(r.adresse)) { location.href = r.adresse; return; } if (r.adresse?.startsWith(`${location.origin}/`)) { location.href = r.adresse; return; } dire(r.dit || 'Facebook ne s’est pas ouvert'); } catch (e) { dire(e.message); }
+async function relier(x) {
+  const n = x.dataset.relier, qui = FENETRE[n]; if (!qui) { carteTel(); return; }
+  x.disabled = true; const av = x.textContent; x.textContent = `Ouverture de ${qui}`;
+  try { const r = await A.serveur({ action: 'ouvrir', ...(n === 'youtube' ? { reseau: n } : {}) }); if (r.adresse && n === 'youtube' && r.adresse.startsWith('https://www.facebook.com/')) throw new Error('La liaison YouTube n’est pas encore en service'); if (r.adresse && /^https:\/\/(www\.facebook\.com|accounts\.google\.com)\//.test(r.adresse)) { location.href = r.adresse; return; } if (r.adresse?.startsWith(`${location.origin}/`)) { location.href = r.adresse; return; } dire(r.dit || `${qui} ne s’est pas ouvert`); } catch (e) { dire(e.message); }
   x.disabled = false; x.textContent = av;
 }
-/* retour de Facebook : le résultat est après le # de l'adresse */
+/* TikTok : la page à installer sur l'iPhone ; la carte se ferme toute seule quand l'iPhone est relié */
+function carteTel() {
+  const z = document.createElement('div'), lien = new URL('tel.html', location.href.split('#')[0]).href; z.className = 'tel-fond';
+  z.innerHTML = `<div class="tel-carte" role="dialog" aria-modal="true" aria-label="Relier TikTok"><h2>Relier TikTok</h2><p>TikTok ne laisse pas une appli personnelle publier à ta place. À l’heure du post, ton iPhone te prévient avec la vidéo et la légende prêtes</p><div class="tel-corps"><img src="qr-tel.svg" alt="Code à scanner avec ton iPhone" width="180" height="180"><ol><li>Scanne ce code avec l’appareil photo de ton iPhone</li><li>Dans Safari, touche Partager, puis « Sur l’écran d’accueil »</li><li>Ouvre Vitrine depuis l’écran d’accueil et tape ton code</li><li>Touche « Activer les rappels »</li></ol></div><p class="note">${ech(lien.replace(/^https?:\/\//, ''))}</p><div class="tel-pied"><button class="btn" data-ferme>Fermer</button></div></div>`;
+  const av = document.activeElement, fin = () => { clearInterval(veille); document.removeEventListener('keydown', touche, true); z.remove(); av?.isConnected && av.focus(); }, touche = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); fin(); } };
+  const deja = !!A.relies.get('tiktok') && !A.relies.get('tiktok').souci, veille = setInterval(async () => { if (document.hidden) return; try { await A.relire(); } catch { return; } const r = A.relies.get('tiktok'); if (r && !r.souci && !deja) { fin(); dessinerReglages(); bravo('tiktok', 0); } }, 5000);
+  z.onclick = (e) => { if (e.target === z || e.target.closest('[data-ferme]')) fin(); }; document.addEventListener('keydown', touche, true); document.body.append(z); $('[data-ferme]', z).focus();
+}
+/* retour de Facebook ou de Google : le résultat est après le # de l'adresse */
 async function retourLiaison() {
   const q = new URLSearchParams(location.hash.slice(1)); if (![...q.keys()].length) return; history.replaceState(null, '', location.pathname + location.search);
   if (q.has('souci')) { aller('reglages'); dire(q.get('souci').slice(0, 200)); return; }
-  if (q.has('relie')) { aller('reglages'); bravo(+q.get('relie').split(':')[1] || 0); return; }
+  if (q.has('relie')) { aller('reglages'); const [quoi, n] = q.get('relie').split(':'); bravo(quoi, +n || 0); return; }
   if (!q.has('choisir')) return;
   try {
     const etat = q.get('choisir'), { pages } = await A.serveur({ action: 'choix', etat });
     const z = document.createElement('div'); z.className = 'entree'; z.innerHTML = `<form><p class="marque"><span></span>Vitrine</p><p class="dit" style="color:inherit;margin:0 0 14px">Quelle Page relier ?</p>${pages.map((p) => `<button type="button" data-p="${ech(p.id)}">${ech(p.nom)}${p.instagram ? ` et @${ech(p.instagram)}` : ', sans Instagram'}</button>`).join('')}</form>`; document.body.append(z);
-    z.onclick = async (e) => { const x = e.target.closest('[data-p]'); if (!x) return; x.disabled = true; try { const r = await A.serveur({ action: 'choisir', etat, page: x.dataset.p }); z.remove(); await A.relire(); aller('reglages'); bravo(r.brouillons || 0); } catch (er) { z.remove(); dire(er.message); } };
+    z.onclick = async (e) => { const x = e.target.closest('[data-p]'); if (!x) return; x.disabled = true; try { const r = await A.serveur({ action: 'choisir', etat, page: x.dataset.p }); z.remove(); await A.relire(); aller('reglages'); bravo('meta', r.brouillons || 0); } catch (er) { z.remove(); dire(er.message); } };
   } catch (e) { dire(e.message); }
 }
-function bravo(n) { dire(`${[...A.relies.keys()].map((x) => RES[x]).join(' et ') || 'Compte'} relié${A.relies.size > 1 ? 's' : ''}.${n ? ` ${n} post${n > 1 ? 's' : ''} programmé${n > 1 ? 's' : ''} repass${n > 1 ? 'ent' : 'e'} en brouillon : reprogramme-${n > 1 ? 'les' : 'le'} pour de vrai` : ' Un post programmé part maintenant pour de vrai'}`, false, 9000); }
+function bravo(quoi, n) {
+  const l = quoi === 'meta' ? ['instagram', 'facebook'].filter((x) => A.relies.has(x)) : [quoi], qui = l.map((x) => RES[x] || 'Compte').join(' et '), autre = quoi !== 'meta' && [...A.relies.keys()].some((x) => x !== quoi), prog = vivants().filter((p) => p.quand && p.quand > new Date() && !p.brouillon).length;
+  if (autre && prog) { dire(`${qui} relié. Il reste décoché sur ${prog > 1 ? `tes ${prog} posts déjà programmés` : 'ton post déjà programmé'} : coche-le là où tu le veux`, false, 9000); return; }
+  if (quoi === 'tiktok') { dire('TikTok relié : ton iPhone te prévient à l’heure de chaque post', false, 9000); return; }
+  dire(`${qui} relié${l.length > 1 ? 's' : ''}.${n ? ` ${n} post${n > 1 ? 's' : ''} programmé${n > 1 ? 's' : ''} repass${n > 1 ? 'ent' : 'e'} en brouillon : reprogramme-${n > 1 ? 'les' : 'le'} pour de vrai` : ' Un post programmé part maintenant pour de vrai'}`, false, 9000);
+}
 function dessinerReglages() {
   const z = $('#v-reglages'), supp = [...A.posts.values()].filter((p) => p.supprimeLe).length;
   z.innerHTML = `<div class="reg-p">
@@ -598,7 +613,7 @@ function dessinerReglages() {
   <section><h2>Hashtags proposés</h2><input class="champ" id="r-tags" aria-label="Hashtags proposés" value="${ech(tags().join(' '))}"><p class="note">Séparés par un espace, proposés sous chaque légende</p></section>
   <section><h2>Place en ligne</h2><div id="r-place"></div><p class="note">Chaque vidéo sera effacée 24 h après sa publication. Au-delà de 85 %, la réserve attend sur ce Mac</p>${supp ? `<button class="btn" id="r-vider">Vider la corbeille (${supp})</button>` : ''}</section>
   <section><h2>Ce Mac</h2><p class="note" id="r-mac">Les vidéos d’origine restent dans Chrome, pour YouTube et pour l’aperçu</p><button class="btn" id="r-sortir">Se déconnecter</button></section></div>`;
-  $$('[data-relier]', z).forEach((x) => { x.onclick = () => relierMeta(x); });
+  $$('[data-relier]', z).forEach((x) => { x.onclick = () => relier(x); });
   $$('[data-delier]', z).forEach((x) => { x.onclick = async () => { if (!x.dataset.sur) { x.dataset.sur = 1; x.textContent = 'Délier pour de bon'; x.classList.add('danger'); return; } x.disabled = true; try { await A.serveur({ action: 'delier', reseau: x.dataset.delier }); await A.relire(); dire(`${RES[x.dataset.delier]} délié, plus rien n’y part`); } catch (e) { dire(e.message); } document.activeElement.blur(); dessinerReglages(); }; });
   majPlace(); navigator.storage?.estimate?.().then((e) => { const x = $('#r-mac'); if (x && e.usage) x.textContent = `${mo(e.usage)} de vidéos d’origine gardées dans Chrome, pour YouTube et pour l’aperçu`; });
   $$('.un-texte', z).forEach((l) => {
