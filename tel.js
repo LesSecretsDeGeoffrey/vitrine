@@ -1,7 +1,7 @@
 /* La page iPhone : les rappels TikTok. Copier la légende, envoyer la vidéo à TikTok, dire que c'est publié. Rien d'autre. */
-import { CONFIG } from './config.js?v=c790864828';
-import { creerNuage } from './nuage.js?v=c790864828';
-import { aFaire, quandDit } from './telregles.js?v=c790864828';
+import { CONFIG } from './config.js?v=b2dba55933';
+import { creerNuage } from './nuage.js?v=b2dba55933';
+import { aFaire, quandDit } from './telregles.js?v=b2dba55933';
 
 const $ = (s, z = document) => z.querySelector(s), M = $('#m'), ech = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const garde = { lire: (k) => { try { return JSON.parse(localStorage.getItem(`vitrine-${k}`)); } catch { return null; } }, ecrire: (k, v) => { try { v === null ? localStorage.removeItem(`vitrine-${k}`) : localStorage.setItem(`vitrine-${k}`, JSON.stringify(v)); } catch { /* mémoire pleine */ } } };
@@ -77,7 +77,7 @@ function dessiner() {
   M.innerHTML = `${l.length ? `<h2>${l.some((p) => D.envois.get(p.id)?.etat !== 'publie') ? 'À publier sur TikTok' : 'C’est fait'}</h2>${l.map(carte).join('')}` : '<h2>Rien à publier</h2><div class="carte"><p>Le prochain rappel arrivera ici, avec la vidéo et la légende prêtes</p></div>'}${bientot.length ? `<h2>Bientôt</h2><div class="carte">${bientot.map((p) => `<div class="ligne"><img src="${ech(image(p))}" alt=""><span><b>${ech(p.titre || 'Vidéo')}</b><small>${ech(quandDit(new Date(p.quand)))}</small></span></div>`).join('')}</div>` : ''}<h2>Rappels</h2><div id="rappels"></div>`;
   l.forEach(brancher); carteRappels(); if (vise) M.querySelector(`[data-p="${CSS.escape(vise)}"]`)?.scrollIntoView({ block: 'start' });
 }
-if ('serviceWorker' in navigator) { navigator.serviceWorker.register('./sw.js?v=c790864828').catch(() => {}); navigator.serviceWorker.addEventListener('message', (e) => { const q = new URLSearchParams(String(e.data?.ouvrir || '').split('#')[1] || ''); if (q.get('p')) vise = q.get('p'); relire(); }); }
+if ('serviceWorker' in navigator) { navigator.serviceWorker.register('./sw.js?v=b2dba55933').catch(() => {}); navigator.serviceWorker.addEventListener('message', (e) => { const q = new URLSearchParams(String(e.data?.ouvrir || '').split('#')[1] || ''); if (q.get('p')) vise = q.get('p'); relire(); }); }
 addEventListener('hashchange', () => { vise = new URLSearchParams(location.hash.slice(1)).get('p') || vise; relire(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && N.connecte() && !document.querySelector('#code')) relire(); });
 relire();

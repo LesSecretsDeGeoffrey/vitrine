@@ -1,8 +1,8 @@
 /* Écran de Vitrine : calendrier, réserve, listes, éditeur, couvertures, réglages. Les règles sont dans logique.js,
    les données dans atelier.js. Issu de la maquette 3 validée le 02/12/2026. */
-import { RES, NOMS, LIM, JOURS, JL, MOIS, MC, dx2, heure, iso, jour0, plusJ, rangJ, lundi, memeJ, duree, minute, borne, quandDit, mo, trop, statut, etatReseau, verifs, blocage, fige } from './logique.js?v=c790864828';
-import { calme, R, B, V, anime, stoppe, poserSeg } from './mouvement.js?v=c790864828';
-import { creerAtelier } from './atelier.js?v=c790864828';
+import { RES, NOMS, LIM, JOURS, JL, MOIS, MC, dx2, heure, iso, jour0, plusJ, rangJ, lundi, memeJ, duree, minute, borne, quandDit, mo, trop, statut, etatReseau, verifs, blocage, fige } from './logique.js?v=b2dba55933';
+import { calme, R, B, V, anime, stoppe, poserSeg } from './mouvement.js?v=b2dba55933';
+import { creerAtelier } from './atelier.js?v=b2dba55933';
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const ICO = {
@@ -582,7 +582,7 @@ async function relier(x) {
 /* TikTok : la page à installer sur l'iPhone ; la carte se ferme toute seule quand l'iPhone est relié */
 function carteTel() {
   const z = document.createElement('div'), lien = new URL('tel.html', location.href.split('#')[0]).href; z.className = 'tel-fond';
-  z.innerHTML = `<div class="tel-carte" role="dialog" aria-modal="true" aria-label="Relier TikTok"><h2>Relier TikTok</h2><p>TikTok ne laisse pas une appli personnelle publier à ta place. À l’heure du post, ton iPhone te prévient avec la vidéo et la légende prêtes</p><div class="tel-corps"><img src="qr-tel.svg" alt="Code à scanner avec ton iPhone" width="180" height="180"><ol><li>Scanne ce code avec l’appareil photo de ton iPhone</li><li>Dans Safari, touche Partager, puis « Sur l’écran d’accueil »</li><li>Ouvre Vitrine depuis l’écran d’accueil et tape ton code</li><li>Touche « Activer les rappels »</li></ol></div><p class="note">${ech(lien.replace(/^https?:\/\//, ''))}</p><div class="tel-pied"><button class="btn" data-ferme>Fermer</button></div></div>`;
+  z.innerHTML = `<div class="tel-carte" role="dialog" aria-modal="true" aria-label="Relier TikTok"><h2>Relier TikTok</h2><p>En attendant l’accord de TikTok pour publier tout seul : à l’heure du post, ton iPhone te prévient avec la vidéo et la légende prêtes</p><div class="tel-corps"><img src="qr-tel.svg" alt="Code à scanner avec ton iPhone" width="180" height="180"><ol><li>Scanne ce code avec l’appareil photo de ton iPhone</li><li>Dans Safari, touche Partager, puis « Sur l’écran d’accueil »</li><li>Ouvre Vitrine depuis l’écran d’accueil et tape ton code</li><li>Touche « Activer les rappels »</li></ol></div><p class="note">${ech(lien.replace(/^https?:\/\//, ''))}</p><div class="tel-pied"><button class="btn" data-ferme>Fermer</button></div></div>`;
   const av = document.activeElement, fin = () => { clearInterval(veille); document.removeEventListener('keydown', touche, true); z.remove(); av?.isConnected && av.focus(); }, touche = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); fin(); } };
   const deja = !!A.relies.get('tiktok') && !A.relies.get('tiktok').souci, veille = setInterval(async () => { if (document.hidden) return; try { await A.relire(); } catch { return; } const r = A.relies.get('tiktok'); if (r && !r.souci && !deja) { fin(); dessinerReglages(); bravo('tiktok', 0); } }, 5000);
   z.onclick = (e) => { if (e.target === z || e.target.closest('[data-ferme]')) fin(); }; document.addEventListener('keydown', touche, true); document.body.append(z); $('[data-ferme]', z).focus();
