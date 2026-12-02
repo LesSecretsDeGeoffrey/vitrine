@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Vitrine</title>
+<link rel="icon" href="icone.svg?v=0ce33e5f5b" type="image/svg+xml">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' blob: https://mxnrqnpvcxwdwykzzchk.supabase.co; img-src 'self' blob: data: https://mxnrqnpvcxwdwykzzchk.supabase.co; media-src 'self' blob: https://mxnrqnpvcxwdwykzzchk.supabase.co; style-src 'self' 'unsafe-inline'; script-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<script src="theme.js?v=0ce33e5f5b"></script>
+<link rel="stylesheet" href="style.css?v=0ce33e5f5b">
+</head>
+<body>
+<div class="entree" id="entree" hidden><form id="e-form"><p class="marque"><span></span>Vitrine</p><input type="password" id="e-code" placeholder="Ton code" autocomplete="current-password" aria-label="Ton code"><button id="e-entrer">Entrer</button><p class="dit" id="e-dit" role="status"></p></form></div>
+<div class="app">
+  <aside class="cote" id="cote">
+    <p class="marque"><span></span>Vitrine</p>
+    <button class="btn plein neuf" id="neuf"><svg class="ic" viewBox="0 0 20 20"><path d="M10 4v12M4 10h12"/></svg>Nouveau post<kbd>N</kbd></button>
+    <nav id="nav">
+      <h2>Publier</h2>
+      <button data-v="semaine"><svg class="ic" viewBox="0 0 20 20"><rect x="3" y="4.500" width="14" height="12.500" rx="2.500"/><path d="M3 8.500h14M7 2.800v3M13 2.800v3"/></svg>Calendrier</button>
+      <button data-v="liste"><svg class="ic" viewBox="0 0 20 20"><path d="M7.500 5.500H17M7.500 10H17M7.500 14.500H17M3.500 5.500h.01M3.500 10h.01M3.500 14.500h.01"/></svg>File d’attente<b></b></button>
+      <button data-v="publies"><svg class="ic" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7.200"/><path d="M6.800 10.200l2.300 2.300 4.300-4.700"/></svg>Publiés<b></b></button>
+      <h2>Appli</h2>
+      <button data-v="reglages"><svg class="ic" viewBox="0 0 20 20"><path d="M4 6h7M14.500 6H16M4 14h1.500M9 14h7M4 10h1M8.500 10H16"/><circle cx="12.700" cy="6" r="1.800"/><circle cx="7.200" cy="14" r="1.800"/><circle cx="6.700" cy="10" r="1.800"/></svg>Réglages</button>
+    </nav>
+    <div class="bas">
+      <div class="comptes" id="comptes"></div>
+      <p class="note-cote" id="note-comptes"></p>
+      <button class="sauve" id="sauve"><i></i><span></span></button>
+      <div class="demo"><span>Thème</span><span class="theme" id="theme"><button data-t="clair">Clair</button><button data-t="sombre">Sombre</button><button data-t="auto">Auto</button></span></div>
+    </div>
+  </aside>
+  <section class="centre">
+    <header class="haut">
+      <div class="titre"><h1 id="titre"></h1>
+        <div class="navdate" id="navdate"><button class="rond" id="avant" aria-label="Avant"><svg class="ic" viewBox="0 0 20 20"><path d="M12.500 4.500L7 10l5.500 5.500"/></svg></button><button class="btn" id="auj">Aujourd’hui</button><button class="rond" id="apres" aria-label="Après"><svg class="ic" viewBox="0 0 20 20"><path d="M7.500 4.500L13 10l-5.500 5.500"/></svg></button></div>
+      </div>
+      <button class="prochain" id="prochain"></button>
+      <button class="btn" id="moments"></button>
+      <div class="seg" id="seg"><i></i><button data-v="semaine">Semaine</button><button data-v="mois">Mois</button></div>
+      <div class="outils" id="outils"></div>
+    </header>
+    <div class="vues" id="vues">
+      <div class="vue" id="v-semaine"><div class="jours" id="jours"></div><div class="defile" id="defile"><div class="grille" id="grille"></div></div></div>
+      <div class="vue" id="v-mois" hidden><div class="jours mois" id="jours-mois"></div><div class="cases" id="cases"></div></div>
+      <div class="vue rang" id="v-liste" hidden></div>
+      <div class="vue rang" id="v-publies" hidden></div>
+      <div class="vue rang" id="v-reglages" hidden></div>
+    </div>
+    <section class="reserve" id="reserve"><div><h2>Réserve<b></b></h2><p class="vide">Glisse une vidéo sur le calendrier</p></div><div class="stock" id="stock"></div></section>
+  </section>
+</div>
+<div class="voile" id="voile"></div>
+<div class="feuille" id="feuille" role="dialog" aria-modal="true" aria-label="Éditer le post"></div>
+<div class="menu" id="menu" role="menu"></div>
+<div class="message" id="message" role="status"></div>
+<input type="file" id="fichier" accept="video/*" multiple hidden>
+<input type="file" id="photo" accept="image/*" hidden>
+<script type="module" src="interface.js?v=0ce33e5f5b"></script>
+</body>
+</html>
