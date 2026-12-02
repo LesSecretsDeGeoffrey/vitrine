@@ -1,7 +1,7 @@
 /* Ouvrier (Web Worker) : prépare la version en ligne d'une vidéo. Soit recopiée image par image sans perte,
    soit ré-encodée en H.264 sous 46 Mo par la puce du Mac. Rien ne sort du Mac ici. */
-import { lirePlan, codec, recopiable, recopier, assembler, depart } from './mp4.js?v=035d7083eb';
-import { planVideo, taille, debit, CIBLE, MAX_FICHIER } from './logique.js?v=035d7083eb';
+import { lirePlan, codec, recopiable, recopier, assembler, depart } from './mp4.js?v=c790864828';
+import { planVideo, taille, debit, CIBLE, MAX_FICHIER } from './logique.js?v=c790864828';
 
 const dire = (m) => postMessage(m);
 async function encoder(fichier, plan, c, bps, part0, part1) {

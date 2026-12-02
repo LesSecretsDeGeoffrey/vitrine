@@ -1,8 +1,8 @@
 /* Écran de Vitrine : calendrier, réserve, listes, éditeur, couvertures, réglages. Les règles sont dans logique.js,
    les données dans atelier.js. Issu de la maquette 3 validée le 02/12/2026. */
-import { RES, NOMS, LIM, JOURS, JL, MOIS, MC, dx2, heure, iso, jour0, plusJ, rangJ, lundi, memeJ, duree, minute, borne, quandDit, mo, trop, statut, etatReseau, verifs, blocage, fige } from './logique.js?v=035d7083eb';
-import { calme, R, B, V, anime, stoppe, poserSeg } from './mouvement.js?v=035d7083eb';
-import { creerAtelier } from './atelier.js?v=035d7083eb';
+import { RES, NOMS, LIM, JOURS, JL, MOIS, MC, dx2, heure, iso, jour0, plusJ, rangJ, lundi, memeJ, duree, minute, borne, quandDit, mo, trop, statut, etatReseau, verifs, blocage, fige } from './logique.js?v=c790864828';
+import { calme, R, B, V, anime, stoppe, poserSeg } from './mouvement.js?v=c790864828';
+import { creerAtelier } from './atelier.js?v=c790864828';
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const ICO = {
@@ -612,10 +612,10 @@ function dessinerReglages() {
   <section><h2>Textes enregistrés</h2>${textes().map((t) => `<div class="un-texte" data-id="${t.id}"><input class="champ" maxlength="80" aria-label="Nom du texte" value="${ech(t.titre)}"><textarea class="champ" maxlength="5000" aria-label="Texte">${ech(t.texte)}</textarea><button class="rond" aria-label="Retirer ce texte">${ic('<path d="M5 5l10 10M15 5L5 15"/>')}</button></div>`).join('')}<button class="btn" id="r-texte">Ajouter un texte</button></section>
   <section><h2>Hashtags proposés</h2><input class="champ" id="r-tags" aria-label="Hashtags proposés" value="${ech(tags().join(' '))}"><p class="note">Séparés par un espace, proposés sous chaque légende</p></section>
   <section><h2>Place en ligne</h2><div id="r-place"></div><p class="note">Chaque vidéo sera effacée 24 h après sa publication. Au-delà de 85 %, la réserve attend sur ce Mac</p>${supp ? `<button class="btn" id="r-vider">Vider la corbeille (${supp})</button>` : ''}</section>
-  <section><h2>Ce Mac</h2><p class="note" id="r-mac">Les vidéos d’origine restent dans Chrome, pour YouTube et pour l’aperçu</p><button class="btn" id="r-sortir">Se déconnecter</button></section></div>`;
+  <section><h2>Ce Mac</h2><p class="note" id="r-mac">Les vidéos d’origine restent dans Chrome, pour l’aperçu</p><button class="btn" id="r-sortir">Se déconnecter</button></section></div>`;
   $$('[data-relier]', z).forEach((x) => { x.onclick = () => relier(x); });
   $$('[data-delier]', z).forEach((x) => { x.onclick = async () => { if (!x.dataset.sur) { x.dataset.sur = 1; x.textContent = 'Délier pour de bon'; x.classList.add('danger'); return; } x.disabled = true; try { await A.serveur({ action: 'delier', reseau: x.dataset.delier }); await A.relire(); dire(`${RES[x.dataset.delier]} délié, plus rien n’y part`); } catch (e) { dire(e.message); } document.activeElement.blur(); dessinerReglages(); }; });
-  majPlace(); navigator.storage?.estimate?.().then((e) => { const x = $('#r-mac'); if (x && e.usage) x.textContent = `${mo(e.usage)} de vidéos d’origine gardées dans Chrome, pour YouTube et pour l’aperçu`; });
+  majPlace(); navigator.storage?.estimate?.().then((e) => { const x = $('#r-mac'); if (x && e.usage) x.textContent = `${mo(e.usage)} de vidéos d’origine gardées dans Chrome, pour l’aperçu`; });
   $$('.un-texte', z).forEach((l) => {
     const t = A.textes.get(l.dataset.id), [a, x] = [$('input', l), $('textarea', l)];
     const garder = () => { if (!a.value.trim()) { a.value = t.titre; return; } if (a.value !== t.titre || x.value !== t.texte) { A.texte.poser({ ...t, titre: a.value.trim(), texte: x.value }); Object.assign(t, { titre: a.value.trim(), texte: x.value }); } };
