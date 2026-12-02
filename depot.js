@@ -38,12 +38,14 @@ export function creerDepot({ nuage, memoire, minuteur = (f, ms) => setTimeout(f,
   /* lecture complète ; ce qui attend encore d'être envoyé l'emporte sur la base */
   async function relire(essai = 0) {
     const avant = ecrits;
-    const [videos, posts, textes, photos, reglages] = await Promise.all([
-      nuage.lire('vitrine_videos?select=*&etat=neq.effacee&order=cree_le'), nuage.lire('vitrine_posts?select=*&order=cree_le.desc&limit=1000'), nuage.lire('vitrine_textes?select=*&supprime_le=is.null&order=rang'),
-      nuage.lire('vitrine_photos?select=*&supprime_le=is.null&order=cree_le.desc'), nuage.lire('vitrine_reglages?select=cle,valeur')]);
+    const sinon = (p) => p.catch((e) => { if (e.statut === 404) return []; throw e; });
+    const [videos, posts, textes, photos, reglages, relies, envois] = await Promise.all([
+      nuage.lire('vitrine_videos?select=*&order=cree_le.desc&limit=1000'), nuage.lire('vitrine_posts?select=*&order=cree_le.desc&limit=1000'), nuage.lire('vitrine_textes?select=*&supprime_le=is.null&order=rang'),
+      nuage.lire('vitrine_photos?select=*&supprime_le=is.null&order=cree_le.desc'), nuage.lire('vitrine_reglages?select=cle,valeur'),
+      sinon(nuage.lire('vitrine_relies?select=reseau,identifiant,nom,image,souci,a_refaire_le')), sinon(nuage.lire('vitrine_envois?select=post_id,reseau,etat,lien,erreur,avis,publie_le&order=maj_le.desc&limit=1000'))]);
     /* un envoi a fini pendant la lecture : ce qui vient d'être lu date peut-être d'avant, on relit */
     if (ecrits !== avant && essai < 3) return relire(essai + 1);
-    D = { vitrine_videos: videos, vitrine_posts: posts, vitrine_textes: textes, vitrine_photos: photos, vitrine_reglages: reglages };
+    D = { vitrine_videos: videos, vitrine_posts: posts, vitrine_textes: textes, vitrine_photos: photos, vitrine_reglages: reglages, vitrine_relies: relies, vitrine_envois: envois };
     for (const { table, ligne } of Object.values(file)) poserDans(D, table, ligne);
     sansSupprimes(D);
     memoire.ecrire('cache', D); surLecture(D); return D;

@@ -31,9 +31,12 @@ export function taille(largeur, hauteur) {
 /* Où en est un post. ctx : { maintenant, relies: Set de réseaux, envois: Map `${id}:${reseau}` → { etat, le, erreur } } */
 export function statut(p, ctx) {
   if (!p.quand) return 'reserve';
-  const l = NOMS.filter((n) => p.reseaux[n]).map((n) => ctx.envois.get(`${p.id}:${n}`)?.etat);
+  /* seuls comptent les réseaux reliés, ou déjà en route ; les autres sont signalés à part */
+  const l = NOMS.filter((n) => p.reseaux[n] && (ctx.relies.has(n) || ctx.envois.has(`${p.id}:${n}`))).map((n) => ctx.envois.get(`${p.id}:${n}`)?.etat);
   if (l.length && l.every((e) => e === 'publie')) return 'publie';
-  if (l.some((e) => e === 'echec' || e === 'a_verifier')) return 'echec';
+  if (l.some((e) => e === 'echec')) return 'echec';
+  if (l.some((e) => e === 'a_verifier')) return 'verifier';
+  if (l.some((e) => e === 'en_cours') || (p.quand <= ctx.maintenant && l.some((e) => e === 'prevu' || e === 'prepare'))) return 'sort';
   if (l.some((e) => e === 'publie')) return 'partiel';
   if (p.quand <= ctx.maintenant) return 'passe';
   return p.brouillon ? 'brouillon' : 'programme';
@@ -43,8 +46,11 @@ export function etatReseau(p, n, ctx) {
   const e = ctx.envois.get(`${p.id}:${n}`);
   if (e?.etat === 'publie') return ['ok', e.le ? `Publié à ${heure(e.le)}` : 'Publié'];
   if (e?.etat === 'echec') return ['rate', e.erreur || 'Rien n’est sorti'];
-  if (e?.etat === 'a_verifier') return ['rate', 'À vérifier sur le réseau'];
+  if (e?.etat === 'a_verifier') return ['rate', e.erreur || 'À vérifier sur le réseau'];
+  if (e?.etat === 'en_cours') return ['', 'Sort en ce moment'];
   if (!ctx.relies.has(n)) return ['ambre', 'Pas encore relié'];
+  if (ctx.soucis?.get(n)) return ['rate', ctx.soucis.get(n)];
+  if (e && p.quand && p.quand <= ctx.maintenant) return ['', 'Sort en ce moment'];
   if (!p.quand) return ['', 'Pas encore de date'];
   if (p.quand <= ctx.maintenant) return ['ambre', 'Heure passée, rien n’est sorti'];
   return ['', p.brouillon ? 'Partira tout seul' : `Part tout seul à ${heure(p.quand)}`];
@@ -74,6 +80,8 @@ export function verifs(p, v, ctx) {
   if (loin.length) r.push(['ambre', loin.length === NOMS.filter((n) => x[n]).length ? 'Aucun compte relié : rien ne partira' : `${loin.map((n) => RES[n]).join(', ')} : pas encore relié`]);
   return r;
 }
+/* parti, ou en train de partir : ne bouge plus */
+export function fige(p, ctx) { return NOMS.some((n) => ['en_cours', 'publie', 'a_verifier'].includes(ctx.envois.get(`${p.id}:${n}`)?.etat)); }
 /* ce qui empêche de programmer */
 export function blocage(p, v, maintenant = new Date()) {
   if (!p.quand) return 'Choisis une date';

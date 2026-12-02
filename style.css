@@ -303,4 +303,8 @@ input[type=range]{flex:1;accent-color:var(--accent)}
 .jauge{height:8px;border-radius:4px;background:var(--creux);overflow:hidden;margin:8px 0 6px;max-width:420px}.jauge i{display:block;height:100%;background:var(--accent);border-radius:4px}
 .suppr .ligne-post{grid-template-columns:54px 46px minmax(0,1fr) auto}
 .photos button.ph{background-size:cover}
+.note-cote{cursor:pointer}.note-cote u{text-underline-offset:2px;color:var(--c-encre2)}
+.compte-l .btn{margin-left:auto}.compte-l .btn.danger{color:var(--rouge)}
+.res:has(.suites){align-items:flex-start;padding-top:8px;padding-bottom:12px}.suites{display:flex;gap:14px;margin-top:5px}.suites .lien{font-size:12px;color:var(--accent);padding:0;text-decoration:none}
+.entree form button[type=button]{background:var(--c-actif);color:var(--c-encre)}
 @media (max-width:860px){.cote{display:none}}

@@ -46,6 +46,14 @@ export function creerNuage({ url, cle, compte, seau = 'vitrine', fetch: f = glob
     ecrire: async (table, lignes) => { await requete('POST', `/rest/v1/${table}`, { corps: lignes, prefer: 'resolution=merge-duplicates,return=minimal' }); },
     effacer: async (chemin) => { await requete('DELETE', `/rest/v1/${chemin}`, { prefer: 'return=minimal' }); },
     appeler: async (nom) => (await requete('POST', `/rest/v1/rpc/${nom}`, { corps: {} })).json(),
+    /* une fonction du serveur ; l'erreur porte la phrase à montrer */
+    fonction: async (nom, corps) => {
+      const s = await session(); if (!s) throw sansSession();
+      let r; try { r = await f(`${url}/functions/v1/${nom}`, { method: 'POST', headers: { ...enTetes, Authorization: `Bearer ${s.access_token}` }, body: JSON.stringify(corps) }); } catch (e) { throw new Error('Le serveur n’a pas répondu, réessaie dans un instant'); }
+      let j = null; try { j = await r.json(); } catch (e) { j = null; }
+      if (!r.ok) { const e = new Error(j?.dit || (r.status === 404 ? 'La liaison n’est pas encore en service' : 'Le serveur n’a pas répondu')); e.statut = r.status; throw e; }
+      return j;
+    },
     effacerFichiers: async (chemins) => { if (chemins.length) await requete('DELETE', `/storage/v1/object/${seau}`, { corps: { prefixes: chemins } }); },
     adresse: (chemin) => (chemin ? `${url}/storage/v1/object/public/${seau}/${chemin}` : null),
     /* envoi d'un fichier avec sa progression ; rejouable (x-upsert) */

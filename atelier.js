@@ -1,18 +1,18 @@
 /* Atelier : tout ce que l'appli sait (posts, vidéos, textes, photos, réglages), gardé sur le Mac et dans la base.
    L'écran (interface.js) ne parle qu'à lui. */
-import { CONFIG } from './config.js?v=e4d7c0792e';
-import { creerNuage } from './nuage.js?v=e4d7c0792e';
-import { creerDepot } from './depot.js?v=e4d7c0792e';
-import { creerConvoi } from './convoi.js?v=e4d7c0792e';
-import { coffre } from './coffre.js?v=e4d7c0792e';
-import { lireVideo, lirePhoto, enJpeg, remplir } from './video.js?v=e4d7c0792e';
-import { nomPropre, versLigne, depuisLigne, videoVersLigne, videoDepuisLigne, aPurger, nouveauPost } from './logique.js?v=e4d7c0792e';
+import { CONFIG } from './config.js?v=bd3232e716';
+import { creerNuage } from './nuage.js?v=bd3232e716';
+import { creerDepot } from './depot.js?v=bd3232e716';
+import { creerConvoi } from './convoi.js?v=bd3232e716';
+import { coffre } from './coffre.js?v=bd3232e716';
+import { lireVideo, lirePhoto, enJpeg, remplir } from './video.js?v=bd3232e716';
+import { nomPropre, versLigne, depuisLigne, videoVersLigne, videoDepuisLigne, aPurger, nouveauPost } from './logique.js?v=bd3232e716';
 
 const garde = { lire: (k) => { try { return JSON.parse(localStorage.getItem(`vitrine-${k}`)); } catch { return null; } }, ecrire: (k, v) => { try { v === null || v === undefined ? localStorage.removeItem(`vitrine-${k}`) : localStorage.setItem(`vitrine-${k}`, JSON.stringify(v)); } catch { /* mémoire pleine : la base reste la référence */ } } };
 const uuid = () => crypto.randomUUID(), PLACE = 1e9, PLACE_RESERVE = 0.85e9, PLACE_STOP = 0.97e9;
 
 export function creerAtelier({ surDonnees, surVideo, surEtat }) {
-  const posts = new Map(), videos = new Map(), textes = new Map(), photos = new Map(), reglages = new Map(), locaux = new Map(), sources = new Map(), clesCoffre = new Set();
+  const posts = new Map(), videos = new Map(), textes = new Map(), photos = new Map(), reglages = new Map(), relies = new Map(), envois = new Map(), locaux = new Map(), sources = new Map(), clesCoffre = new Set();
   let etat = { attente: 0, refus: null, enVol: false }, place = null, petits = [], petitEnVol = false;
   const nuage = creerNuage({ ...CONFIG, memoire: { lire: () => garde.lire('session'), ecrire: (v) => garde.ecrire('session', v) } });
   const depot = creerDepot({ nuage, memoire: garde, surEtat: (e) => { etat = e; surEtat(); }, surLecture: prendre });
@@ -22,7 +22,8 @@ export function creerAtelier({ surDonnees, surVideo, surEtat }) {
   function ranger(carte, lignes, lire) { const vus = new Set(); lignes.forEach((l) => { const x = lire(l); vus.add(x.id); const a = carte.get(x.id); if (a) Object.assign(a, x); else carte.set(x.id, x); }); [...carte.keys()].forEach((k) => { if (!vus.has(k)) carte.delete(k); }); }
   function prendre(D) {
     ranger(videos, D.vitrine_videos, videoDepuisLigne); ranger(posts, D.vitrine_posts, depuisLigne); ranger(textes, D.vitrine_textes, (l) => ({ ...l })); ranger(photos, D.vitrine_photos, (l) => ({ ...l }));
-    reglages.clear(); D.vitrine_reglages.forEach((l) => reglages.set(l.cle, l.valeur)); surDonnees();
+    reglages.clear(); D.vitrine_reglages.forEach((l) => reglages.set(l.cle, l.valeur));
+    relies.clear(); (D.vitrine_relies || []).forEach((l) => relies.set(l.reseau, l)); envois.clear(); (D.vitrine_envois || []).forEach((l) => envois.set(`${l.post_id}:${l.reseau}`, { etat: l.etat, le: l.publie_le ? new Date(l.publie_le) : null, erreur: l.erreur, avis: l.avis, lien: l.lien })); surDonnees();
   }
   async function relire() { await depot.relire(); reprendre(); majPlace(); }
   async function majPlace() { try { place = await nuage.appeler('vitrine_place'); surEtat(); } catch { /* sans réseau, la dernière valeur reste */ } }
@@ -49,13 +50,15 @@ export function creerAtelier({ surDonnees, surVideo, surEtat }) {
   const vivants = (id) => [...posts.values()].filter((p) => !p.supprimeLe && p.video === id);
   const convoi = creerConvoi({
     coffre, surVideo,
-    ouvrier(fichier, dit) { const w = new Worker(new URL('./reduire.js?v=e4d7c0792e', import.meta.url), { type: 'module' }); w.onmessage = (e) => { dit(e.data); if (e.data.fini || e.data.erreur) w.terminate(); }; w.onerror = (e) => { dit({ erreur: `Réduction impossible (${e.message || 'erreur'})` }); w.terminate(); }; w.postMessage({ fichier }); return { arreter: () => w.terminate() }; },
+    ouvrier(fichier, dit) { const w = new Worker(new URL('./reduire.js?v=bd3232e716', import.meta.url), { type: 'module' }); w.onmessage = (e) => { dit(e.data); if (e.data.fini || e.data.erreur) w.terminate(); }; w.onerror = (e) => { dit({ erreur: `Réduction impossible (${e.message || 'erreur'})` }); w.terminate(); }; w.postMessage({ fichier }); return { arreter: () => w.terminate() }; },
     async televerser(id, blob, o) { const chemin = `${dossier()}/videos/${id}.mp4`; await nuage.televerser(chemin, blob, { type: 'video/mp4', ...o }); return chemin; },
     async surFait(id, { chemin, octets }) { const v = videos.get(id); if (!v) return; Object.assign(v, { chemin, octets, etat: 'envoyee' }); depot.poser('vitrine_videos', videoVersLigne(v)); await majPlace(); reprendre(); },
   });
   /* les vidéos datées passent d'abord ; quand la place baisse, la réserve attend sur le Mac */
   function reprendre() {
     for (const v of videos.values()) {
+      /* effacée en ligne après sa sortie, et reprise pour un nouveau post : l'original est là, elle repart */
+      if (v.etat === 'effacee' && clesCoffre.has(v.id) && vivants(v.id).some((p) => !p.quand || p.quand > new Date())) { Object.assign(v, { etat: 'a_envoyer', chemin: null }); depot.poser('vitrine_videos', videoVersLigne(v)); }
       if (v.etat !== 'a_envoyer' || !clesCoffre.has(v.id)) continue; const l = vivants(v.id); if (!l.length) continue;
       const datee = l.some((p) => p.quand && !p.brouillon), limite = datee ? PLACE_STOP : PLACE_RESERVE;
       v.attend = place !== null && place + Math.min(46e6, v.octetsOrigine) > limite; if (!v.attend) convoi.ajouter(v.id, datee);
@@ -118,7 +121,7 @@ export function creerAtelier({ surDonnees, surVideo, surEtat }) {
     await relire(); semer(); purger(false).catch(() => {}); envoyerPetits(); depot.envoyer();
   }
   return {
-    posts, videos, textes, photos, adresse, source, noter, nouvelleVideo, nouvellePhoto, retirerPhoto, nouvelleCouverture, texte, reglage, purger, demarrer, entrer, relire, etatVideo,
+    posts, videos, textes, photos, relies, envois, adresse, serveur: (corps) => nuage.fonction('vitrine-relier', corps), source, noter, nouvelleVideo, nouvellePhoto, retirerPhoto, nouvelleCouverture, texte, reglage, purger, demarrer, entrer, relire, etatVideo,
     relancer: (id) => { const v = videos.get(id); if (v) v.attend = false; convoi.relancer(id); }, reessayer: () => { depot.reessayer(); envoyerPetits(); },
     connecte: () => nuage.connecte(), sortir() { nuage.deconnecter(); depot.oublier(); [posts, videos, textes, photos, reglages].forEach((m) => m.clear()); },
     etat: () => ({ ...etat, petits: petits.length, place, placeMax: PLACE }), occupe: () => convoi.occupe(),

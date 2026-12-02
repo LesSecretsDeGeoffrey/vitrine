@@ -1,8 +1,8 @@
 /* Écran de Vitrine : calendrier, réserve, listes, éditeur, couvertures, réglages. Les règles sont dans logique.js,
    les données dans atelier.js. Issu de la maquette 3 validée le 02/12/2026. */
-import { RES, NOMS, LIM, JOURS, JL, MOIS, MC, dx2, heure, iso, jour0, plusJ, rangJ, lundi, memeJ, duree, minute, borne, quandDit, mo, trop, statut, etatReseau, verifs, blocage } from './logique.js?v=e4d7c0792e';
-import { calme, R, B, V, anime, stoppe, poserSeg } from './mouvement.js?v=e4d7c0792e';
-import { creerAtelier } from './atelier.js?v=e4d7c0792e';
+import { RES, NOMS, LIM, JOURS, JL, MOIS, MC, dx2, heure, iso, jour0, plusJ, rangJ, lundi, memeJ, duree, minute, borne, quandDit, mo, trop, statut, etatReseau, verifs, blocage, fige } from './logique.js?v=bd3232e716';
+import { calme, R, B, V, anime, stoppe, poserSeg } from './mouvement.js?v=bd3232e716';
+import { creerAtelier } from './atelier.js?v=bd3232e716';
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const ICO = {
@@ -35,12 +35,12 @@ function flip(agir, forces = new Map(), r = R) {
 }
 /* ---------- données ---------- */
 const A = creerAtelier({ surDonnees: () => { if (entre) rafraichir(); }, surVideo: (id) => majVideo(id), surEtat: () => majSauve() });
-const relies = new Set(), envois = new Map(), ctx = () => ({ maintenant: new Date(), relies, envois });
+const relies = { has: (n) => A.relies.has(n), get size() { return A.relies.size; } }, soucis = { get: (n) => A.relies.get(n)?.souci }, ctx = () => ({ maintenant: new Date(), relies, soucis, envois: A.envois }), parti = (p) => fige(p, ctx());
 const vivants = () => [...A.posts.values()].filter((p) => !p.supprimeLe), trouve = (id) => A.posts.get(id);
 const SANS = { secondes: 0, largeur: 1080, hauteur: 1920, octetsOrigine: 0, octets: 0, etat: 'a_envoyer', nom: '' }, vid = (p) => { const v = A.videos.get(p.video); return v || SANS; };
 const image = (p) => A.adresse(p.couv?.chemin || vid(p).image) || VIDE, mini = (p) => A.adresse(p.couv?.mini || vid(p).mini) || VIDE;
 const st = (p) => statut(p, ctx()), publie = (p) => st(p) === 'publie', cacheF = (p) => !NOMS.some((n) => p.reseaux[n] && filtres.has(n));
-const etat = (p, n) => etatReseau(p, n, ctx()), souci = (p) => A.etatVideo(p.video)?.erreur || null, rate = (p) => st(p) === 'echec' || (!!souci(p) && !!p.quand);
+const etat = (p, n) => etatReseau(p, n, ctx()), souci = (p) => A.etatVideo(p.video)?.erreur || null, rate = (p) => ['echec', 'verifier'].includes(st(p)) || (!!souci(p) && !!p.quand);
 let semaine = lundi(new Date()), vue = 'semaine', entre = false; const filtres = new Set(NOMS);
 function rafraichir() { if (tenu) return; dessiner(); if (b) { majPastille(); remplirVerifs(); } }
 /* annuler : chaque geste sait se défaire, Cmd Z ou le bouton du message */
@@ -132,7 +132,7 @@ function dessinerMois() {
 }
 
 /* ---------- listes ---------- */
-const ETATS = { reserve: 'En réserve', brouillon: 'Brouillon', programme: 'Programmé', passe: 'Heure passée', publie: 'Publié', partiel: 'En partie publié', echec: 'Échec' };
+const ETATS = { sort: 'Sort en ce moment', reserve: 'En réserve', brouillon: 'Brouillon', programme: 'Programmé', passe: 'Heure passée', publie: 'Publié', partiel: 'En partie publié', echec: 'Échec', verifier: 'À vérifier' };
 function rangee(p) {
   return `<button class="ligne-post ${cacheF(p) ? 'filtre' : ''}" data-id="${p.id}"><b>${heure(p.quand)}</b><img src="${mini(p)}" alt=""><span class="d"><b>${ech(p.titre || 'Sans nom')}</b><span>${ech(p.legende.split('\n')[0] || 'Pas encore de légende')}</span></span><span class="etats"><span class="nets">${NOMS.filter((n) => p.reseaux[n]).map((n) => net(n, etat(p, n)[0] === 'rate' ? 'rate' : '')).join('')}</span><em class="${rate(p) ? 'rate' : st(p) === 'programme' ? 'accent' : st(p) === 'passe' ? 'ambre' : ''}">${souci(p) ? 'Vidéo pas en ligne' : ETATS[st(p)]}</em></span></button>`;
 }
@@ -167,10 +167,11 @@ function dessinerReserve() {
 }
 function fond(el, p) { if (!p) return; el.style.backgroundImage = `url("${mini(p)}")`; el.style.backgroundSize = 'cover'; el.style.backgroundPosition = 'center'; }
 function dessinerComptes() {
-  $('#comptes').innerHTML = NOMS.map((n) => `<button class="compte ${relies.has(n) ? 'relie' : ''} ${filtres.has(n) ? '' : 'off'}" data-n="${n}" aria-pressed="${filtres.has(n)}" title="${RES[n]}${relies.has(n) ? '' : ', pas encore relié'}. Afficher ou masquer">${net(n)}</button>`).join('');
-  const loin = NOMS.filter((n) => !relies.has(n)); $('#note-comptes').textContent = loin.length === NOMS.length ? 'Aucun compte relié : rien ne part encore, tu peux tout préparer' : loin.length ? `Pas encore relié : ${loin.map((n) => RES[n]).join(', ')}` : '';
+  $('#comptes').innerHTML = NOMS.map((n) => `<button class="compte ${relies.has(n) ? 'relie' : ''} ${filtres.has(n) ? '' : 'off'}" data-n="${n}" aria-pressed="${filtres.has(n)}" title="${relies.has(n) ? `${RES[n]}. Afficher ou masquer` : `Relier ${RES[n]}`}">${net(n)}${soucis.get(n) ? '<i></i>' : ''}</button>`).join('');
+  const loin = NOMS.filter((n) => !relies.has(n)); const mal = NOMS.filter((n) => soucis.get(n)); $('#note-comptes').innerHTML = mal.length ? `<b>${mal.map((n) => RES[n]).join(' et ')} : connexion expirée.</b> <u>Relier</u>` : loin.length === NOMS.length ? 'Aucun compte relié, rien ne part. <u>Relier un compte</u>' : loin.length ? `Pas encore relié : ${loin.map((n) => RES[n]).join(', ')}` : '';
 }
-$('#comptes').addEventListener('click', (e) => { const x = e.target.closest('.compte'); if (!x) return; const n = x.dataset.n; filtres.has(n) ? filtres.delete(n) : filtres.add(n); if (!filtres.size) NOMS.forEach((k) => filtres.add(k)); dessiner(); });
+$('#note-comptes').onclick = () => aller('reglages');
+$('#comptes').addEventListener('click', (e) => { const x = e.target.closest('.compte'); if (!x) return; const n = x.dataset.n; if (!relies.has(n)) { aller('reglages'); return; } filtres.has(n) ? filtres.delete(n) : filtres.add(n); if (!filtres.size) NOMS.forEach((k) => filtres.add(k)); dessiner(); });
 /* où en est l'enregistrement */
 function majSauve() {
   const el = $('#sauve'), e = A.etat(), c = A.avance(), n = e.attente, hors = !navigator.onLine; let t = 'Tout est enregistré', k = '';
@@ -249,7 +250,7 @@ function prise(el, id, sorte) {
   el.addEventListener('pointermove', (e) => {
     if (!tenu || tenu.el !== el) return; tenu.x = e.clientX; tenu.y = e.clientY;
     if (tenu.parti) return; const p = trouve(id);
-    if (Math.hypot(e.clientX - tenu.x0, e.clientY - tenu.y0) < 5 || publie(p)) return;
+    if (Math.hypot(e.clientX - tenu.x0, e.clientY - tenu.y0) < 5 || parti(p)) return;
     tenu.parti = true; const w = sorte === 'bloc' ? tenu.r.width : 156, v = blocVide(); remplirBloc(v, p); v.classList.add('vol'); v.classList.remove('brouillon', 'filtre'); v.style.width = `${w}px`;
     if (sorte !== 'bloc') { tenu.ox = 24; tenu.oy = 28; if (!p.quand) $('.l1 b', v).textContent = duree(vid(p).secondes); }
     tenu.vol = v; document.body.append(v); el.classList.add('cache'); anime(v, [{ scale: 1 }, { scale: 1.035 }], V, { fill: 'forwards' }); requestAnimationFrame(suivre);
@@ -298,7 +299,7 @@ function ouvrirMenu(lignes, x, y) {
 function fermerMenu() { if (menu.style.visibility !== 'visible') return; const a = anime(menu, [{ opacity: 1 }, { opacity: 0 }], V, { duration: 120 }); a.onfinish = () => { menu.style.visibility = 'hidden'; }; }
 addEventListener('pointerdown', (e) => { if (!e.target.closest('#menu')) fermerMenu(); }, true);
 function menuPost(id, x, y) {
-  const p = trouve(id), pub = publie(p), l = [['Ouvrir', () => ouvrir(id)], [pub ? 'Republier plus tard' : 'Dupliquer', () => dupliquer(id)]]; if (souci(p)) l.push(['Réessayer l’envoi de la vidéo', () => { A.relancer(p.video); dessiner(); }]);
+  const p = trouve(id), pub = parti(p), l = [['Ouvrir', () => ouvrir(id)], [pub ? 'Republier plus tard' : 'Dupliquer', () => dupliquer(id)]]; if (souci(p)) l.push(['Réessayer l’envoi de la vidéo', () => { A.relancer(p.video); dessiner(); }]);
   if (!pub) { if (p.quand) l.push(['Remettre en réserve', () => flip(() => changer(p, { quand: null, brouillon: true }, 'Remis en réserve'))]); l.push('-', ['Supprimer', () => supprimer(id)]); }
   ouvrirMenu(l, x, y);
 }
@@ -307,7 +308,7 @@ function menuCreneau(d, x, y) {
   if (s.length) l.push('-', ...s.map((p) => [p.titre || 'Sans nom', () => flip(() => changer(p, { quand: d }, `Posé ${quandDit(d)}, en brouillon`))]));
   ouvrirMenu(l, x, y);
 }
-function supprimer(id) { const p = trouve(id); if (!p || publie(p)) return; flip(() => changer(p, { supprimeLe: new Date() }, 'Post supprimé')); }
+function supprimer(id) { const p = trouve(id); if (!p || parti(p)) return; flip(() => changer(p, { supprimeLe: new Date() }, 'Post supprimé')); }
 function meilleurMoment() {
   const n = NOMS.find((x) => b?.reseaux[x]) || 'instagram', M = A.reglage.lire('moments')?.[n]; if (!M) return null;
   for (let k = 0; k < 8; k++) { const d = plusJ(jour0(new Date()), k), j = M[rangJ(d)], h = j.indexOf(Math.max(...j)), t = new Date(d.getFullYear(), d.getMonth(), d.getDate(), h); if (!trop(t) && !vivants().some((p) => p.quand && +p.quand === +t)) return t; } return null;
@@ -357,7 +358,7 @@ function habillage() {
   return m ? `<div class="habillage"><span class="mots"><b>${m[0]}</b>${m[1]}</span>${rail(...m[2])}</div>` : '';
 }
 function construire() {
-  const pub = publie(b);
+  const pub = parti(b);
   feuille.innerHTML = `<header><input id="e-titre" maxlength="300" aria-label="Nom du post" value="${ech(b.titre)}"><span id="e-past"></span><button class="rond" id="e-x" aria-label="Fermer">${ic('<path d="M5 5l10 10M15 5L5 15"/>')}</button></header>
   <div class="scene"><div class="page edit">
     <div class="g"><div class="seg" id="e-ong"><i></i><button data-o="tout">Vidéo</button>${NOMS.map((n) => `<button data-o="${n}" aria-label="Aperçu ${RES[n]}" title="Aperçu ${RES[n]}">${net(n)}</button>`).join('')}</div>
@@ -381,7 +382,7 @@ function majCouv() { const im = $('#e-couv img'); if (!im) return; if (im.getAtt
 const TAGS0 = ['#patisserie', '#patisseriemaison', '#recette', '#gourmandise', '#faitmaison'];
 const tags = () => { const t = A.reglage.lire('tags'); return Array.isArray(t) ? t : TAGS0; }, textes = () => [...A.textes.values()].sort((x, y) => x.rang - y.rang);
 function remplirMilieu() {
-  const pub = publie(b), n = onglet, propre = n !== 'tout' && b.propre[n] !== undefined, max = n === 'tout' ? Math.min(...NOMS.filter((x) => b.reseaux[x]).map((x) => LIM[x])) : LIM[n], z = $('#e-m');
+  const pub = parti(b), n = onglet, propre = n !== 'tout' && b.propre[n] !== undefined, max = n === 'tout' ? Math.min(...NOMS.filter((x) => b.reseaux[x]).map((x) => LIM[x])) : LIM[n], z = $('#e-m');
   const opt = { instagram: [['fil', 'Aussi dans le fil du profil', 'Sinon, seulement dans l’onglet Réels']], tiktok: [['commentaires', 'Commentaires'], ['duos', 'Duos'], ['collages', 'Collages'], ['promo', 'Contenu promotionnel', 'TikTok affichera la mention']] }[n] || [];
   z.innerHTML = `${n === 'youtube' ? `<div class="groupe"><p class="lib">Titre YouTube<small id="e-ytn"></small></p><input class="champ" id="e-yt" style="height:42px;font-size:14px" maxlength="100" value="${ech(b.ytTitre)}" ${pub ? 'readonly' : ''}></div>` : ''}
   <div class="groupe"><p class="lib">${n === 'tout' ? 'Légende pour tous les réseaux' : `Légende ${RES[n]}`}<small id="e-n"></small></p><textarea class="leg" id="e-leg" maxlength="63206" placeholder="Écris ta légende" aria-label="Légende" ${pub ? 'readonly' : ''}>${ech(propre ? b.propre[n] : b.legende)}</textarea>
@@ -400,12 +401,24 @@ function remplirMilieu() {
   $$('.bascule', z).forEach((x) => { x.onclick = () => { b.opt[x.dataset.k] = !b.opt[x.dataset.k]; modif = true; x.setAttribute('aria-checked', b.opt[x.dataset.k]); }; });
   if ($('#e-yt')) { const y = $('#e-yt'), c = () => { $('#e-ytn').textContent = `${y.value.length} sur 100`; }; c(); y.oninput = () => { b.ytTitre = y.value; modif = true; c(); $('#e-hab').innerHTML = habillage(); }; }
 }
+/* sous un réseau : voir le post, réessayer, dire qu'il est bien sorti */
+function suites(n) {
+  const e = A.envois.get(`${source}:${n}`); if (!e) return ''; const l = [];
+  if (e.etat === 'publie' && /^https:\/\//.test(e.lien || '')) l.push(`<a class="lien" href="${ech(e.lien)}" target="_blank" rel="noopener">Voir</a>`);
+  if (e.etat === 'echec' || e.etat === 'a_verifier') l.push(`<button class="lien" data-faire="reessayer" data-r="${n}">Réessayer</button>`); if (e.etat === 'a_verifier') l.push(`<button class="lien" data-faire="sorti" data-r="${n}">Il est bien sorti</button>`);
+  return `${e.avis && e.etat === 'publie' ? `<small class="ambre">${ech(e.avis)}</small>` : ''}${l.length ? `<span class="suites">${l.join('')}</span>` : ''}`;
+}
 function remplirDroite() {
-  const pub = publie(b), z = $('#e-d'); if (!z) return;
-  z.innerHTML = `<div class="groupe"><p class="lib">Où</p>${NOMS.map((n) => { const [c, t] = etat(b, n); return `<div class="res ${b.reseaux[n] ? '' : 'off'}">${net(n)}<span><b>${RES[n]}</b><small class="${c}">${ech(t)}</small></span>${pub ? '' : `<button class="bascule" role="switch" aria-label="Publier sur ${RES[n]}" aria-checked="${b.reseaux[n]}" data-n="${n}"><i></i></button>`}</div>`; }).join('')}</div>
+  const pub = parti(b), z = $('#e-d'); if (!z) return;
+  z.innerHTML = `<div class="groupe"><p class="lib">Où</p>${NOMS.map((n) => { const [c, t] = etat(b, n); return `<div class="res ${b.reseaux[n] ? '' : 'off'}">${net(n)}<span><b>${RES[n]}</b><small class="${c}">${ech(t)}</small>${suites(n)}</span>${pub ? '' : `<button class="bascule" role="switch" aria-label="Publier sur ${RES[n]}" aria-checked="${b.reseaux[n]}" data-n="${n}"><i></i></button>`}</div>`; }).join('')}</div>
   ${pub ? '' : `<div class="groupe"><p class="lib">Quand</p><div class="quand"><input class="champ" type="date" id="e-date" aria-label="Jour" min="${iso(new Date())}" value="${b.quand ? iso(b.quand) : ''}"><input class="champ" type="time" id="e-heure" aria-label="Heure" value="${b.quand ? heure(b.quand) : ''}"></div><div class="puces" id="e-vite"></div></div><div class="groupe"><p class="lib">Vérifications</p><div id="e-ver"></div></div>`}`;
   $$('.bascule[data-n]', z).forEach((x) => { x.onclick = () => { const n = x.dataset.n; if (b.reseaux[n] && NOMS.filter((k) => b.reseaux[k]).length === 1) { dire('Garde au moins un réseau'); return; } b.reseaux[n] = !b.reseaux[n]; modif = true; x.setAttribute('aria-checked', b.reseaux[n]); const l = x.closest('.res'), [c, t] = etat(b, n); l.classList.toggle('off', !b.reseaux[n]); $('small', l).className = c; $('small', l).textContent = t; majOnglets(); remplirVerifs(); }; });
-  if (pub) return;
+  $$('[data-faire]', z).forEach((x) => { x.onclick = async () => {
+    /* réessayer un envoi douteux pourrait le sortir deux fois : on demande d'abord d'aller voir */
+    if (x.dataset.faire === 'reessayer' && A.envois.get(`${source}:${x.dataset.r}`)?.etat === 'a_verifier' && !x.dataset.sur) { x.dataset.sur = 1; x.textContent = `Pas sur ${RES[x.dataset.r]} ? Réessayer`; return; }
+    x.disabled = true; try { await A.serveur({ action: 'envoi', faire: x.dataset.faire, post: source, reseau: x.dataset.r }); await A.relire(); dire(x.dataset.faire === 'sorti' ? 'Noté comme sorti' : 'Il repart dans la minute'); if (b) { remplirDroite(); remplirPied(); } } catch (e) { dire(e.message); x.disabled = false; }
+  }; });
+  majPastille(); if (pub) return;
   const demain = plusJ(jour0(new Date()), 1), bm = meilleurMoment(), vites = [...(bm ? [[`Pic ${JL[rangJ(bm)].slice(0, 3)}. ${heure(bm)}`, bm]] : []), ['Ce soir', creneauLibre(new Date())], ['Demain 12:00', new Date(demain.getFullYear(), demain.getMonth(), demain.getDate(), 12)], ['Demain 18:45', new Date(demain.getFullYear(), demain.getMonth(), demain.getDate(), 18, 45)]];
   $('#e-vite').innerHTML = vites.map(([t, d], k) => `<button data-k="${k}">${t === 'Ce soir' ? (memeJ(d, new Date()) ? `Ce soir ${heure(d)}` : '') : t}</button>`).join(''); $$('#e-vite button').forEach((x) => { if (!x.textContent) x.remove(); else x.onclick = () => poser(vites[+x.dataset.k][1]); });
   const poser = (d) => { if (trop(d)) { dire('Choisis une heure à venir'); remplirDroite(); return; } b.quand = d; modif = true; remplirDroite(); remplirPied(); };
@@ -413,12 +426,12 @@ function remplirDroite() {
   $('#e-date').onchange = lu; $('#e-heure').onchange = lu; remplirVerifs();
 }
 function remplirVerifs() { const z = $('#e-ver'); if (z) z.innerHTML = verifs(b, { ...vid(b), convoi: A.etatVideo(b.video) }, ctx()).map(([c, t]) => `<div class="verif ${c}">${c ? ALERTE : COCHE}<span>${ech(t)}</span></div>`).join(''); majPastille(); }
-function majPastille() { const z = $('#e-past'); if (!z || !b) return; const e = st(b); z.className = `pastille ${{ publie: 'ok', programme: 'accent', echec: 'rate', passe: 'ambre' }[e] || ''}`; z.textContent = ETATS[e]; majOk(); }
+function majPastille() { const z = $('#e-past'); if (!z || !b) return; const e = st(b); z.className = `pastille ${{ publie: 'ok', programme: 'accent', echec: 'rate', verifier: 'rate', passe: 'ambre' }[e] || ''}`; z.textContent = ETATS[e]; majOk(); }
 /* le bouton dit toujours pourquoi il est fermé */
 function majOk() { const z = $('#e-ok'); if (!z || !b) return; const non = blocage(b, vid(b)); z.disabled = !!non; z.textContent = non || (b.brouillon ? `Programmer ${JL[rangJ(b.quand)]} ${b.quand.getDate()} à ${heure(b.quand)}` : 'Enregistrer'); }
 function remplirPied() {
-  const pub = publie(b), z = $('#e-pied');
-  z.innerHTML = pub ? `<span class="note" style="margin:0">Sorti ${quandDit(b.quand)}</span><span class="esp"></span><button class="btn" id="e-dup">Republier plus tard</button>` : `<button class="btn nu danger" id="e-sup">Supprimer</button><button class="btn nu" id="e-dup">Dupliquer</button><span class="esp"></span>${b.quand && b.brouillon ? '<button class="btn" id="e-br">Garder en brouillon</button>' : ''}<button class="btn plein" id="e-ok"></button>`;
+  const pub = parti(b), z = $('#e-pied');
+  z.innerHTML = pub ? `<span class="note" style="margin:0">${publie(b) ? 'Sorti' : 'Prévu'} ${quandDit(b.quand)}</span><span class="esp"></span><button class="btn" id="e-dup">Republier plus tard</button>` : `<button class="btn nu danger" id="e-sup">Supprimer</button><button class="btn nu" id="e-dup">Dupliquer</button><span class="esp"></span>${b.quand && b.brouillon ? '<button class="btn" id="e-br">Garder en brouillon</button>' : ''}<button class="btn plein" id="e-ok"></button>`;
   $('#e-dup').onclick = () => { const id = source; fermer(); setTimeout(() => dupliquer(id), 240); };
   if (pub) return; majOk();
   $('#e-sup').onclick = () => { const id = source; fermer(true); setTimeout(() => supprimer(id), 230); };
@@ -526,9 +539,9 @@ addEventListener('drop', (e) => {
 
 /* ---------- message, clavier ---------- */
 const msg = $('#message'); let finM = 0;
-function dire(t, ann) {
+function dire(t, ann, ms) {
   clearTimeout(finM); msg.textContent = t; if (ann) { const x = document.createElement('button'); x.textContent = 'Annuler'; x.onclick = () => { taire(); annuler(); }; msg.append(x); }
-  stoppe(msg); if (msg.style.visibility !== 'visible') anime(msg, [{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }], R); msg.style.visibility = 'visible'; finM = setTimeout(taire, ann ? 5500 : 2800);
+  stoppe(msg); if (msg.style.visibility !== 'visible') anime(msg, [{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }], R); msg.style.visibility = 'visible'; finM = setTimeout(taire, ms || (ann ? 5500 : 2800));
 }
 function taire() { clearTimeout(finM); if (msg.style.visibility !== 'visible') return; anime(msg, [{ opacity: 1 }, { opacity: 0, transform: 'translateY(10px)' }], V, { duration: 160 }).onfinish = () => { msg.style.visibility = 'hidden'; }; }
 voile.onclick = () => fermer();
@@ -552,14 +565,41 @@ function majPlace() {
   const { place, placeMax } = A.etat(), z = $('#r-place'); if (!z) return; const k = place === null ? 0 : place / placeMax;
   z.innerHTML = place === null ? '<p class="note">Pas encore lue</p>' : `<div class="jauge"><i style="width:${Math.min(100, k * 100).toFixed(1)}%"></i></div><p>${mo(place)} sur 1 Go</p>`;
 }
+const META = ['instagram', 'facebook'];
+function ligneCompte(n) {
+  const r = A.relies.get(n), jours = r?.a_refaire_le ? Math.ceil((new Date(r.a_refaire_le) - new Date()) / 864e5) : null, vieux = jours !== null && jours < 15;
+  const dit = r ? (r.souci ? ['rate', r.souci] : vieux ? ['ambre', `${r.nom}, à relier de nouveau d’ici ${Math.max(0, jours)} jours`] : ['ok', r.nom]) : META.includes(n) ? ['ambre', 'Pas encore relié'] : ['', n === 'youtube' ? 'Prochaine étape' : 'Après YouTube, dossier à faire accepter par TikTok'];
+  const bout = !META.includes(n) ? '' : r && !r.souci && !vieux ? `<button class="btn nu" data-delier="${n}">Délier</button>` : `<button class="btn plein" data-relier>${r ? 'Relier de nouveau' : 'Relier'}</button>`;
+  return `<div class="res compte-l">${net(n)}<span><b>${RES[n]}</b><small class="${dit[0]}">${ech(dit[1])}</small></span>${bout}</div>`;
+}
+async function relierMeta(x) {
+  x.disabled = true; const av = x.textContent; x.textContent = 'Ouverture de Facebook';
+  try { const r = await A.serveur({ action: 'ouvrir' }); if (r.adresse && /^https:\/\/www\.facebook\.com\//.test(r.adresse)) { location.href = r.adresse; return; } if (r.adresse?.startsWith(`${location.origin}/`)) { location.href = r.adresse; return; } dire(r.dit || 'Facebook ne s’est pas ouvert'); } catch (e) { dire(e.message); }
+  x.disabled = false; x.textContent = av;
+}
+/* retour de Facebook : le résultat est après le # de l'adresse */
+async function retourLiaison() {
+  const q = new URLSearchParams(location.hash.slice(1)); if (![...q.keys()].length) return; history.replaceState(null, '', location.pathname + location.search);
+  if (q.has('souci')) { aller('reglages'); dire(q.get('souci').slice(0, 200)); return; }
+  if (q.has('relie')) { aller('reglages'); bravo(+q.get('relie').split(':')[1] || 0); return; }
+  if (!q.has('choisir')) return;
+  try {
+    const etat = q.get('choisir'), { pages } = await A.serveur({ action: 'choix', etat });
+    const z = document.createElement('div'); z.className = 'entree'; z.innerHTML = `<form><p class="marque"><span></span>Vitrine</p><p class="dit" style="color:inherit;margin:0 0 14px">Quelle Page relier ?</p>${pages.map((p) => `<button type="button" data-p="${ech(p.id)}">${ech(p.nom)}${p.instagram ? ` et @${ech(p.instagram)}` : ', sans Instagram'}</button>`).join('')}</form>`; document.body.append(z);
+    z.onclick = async (e) => { const x = e.target.closest('[data-p]'); if (!x) return; x.disabled = true; try { const r = await A.serveur({ action: 'choisir', etat, page: x.dataset.p }); z.remove(); await A.relire(); aller('reglages'); bravo(r.brouillons || 0); } catch (er) { z.remove(); dire(er.message); } };
+  } catch (e) { dire(e.message); }
+}
+function bravo(n) { dire(`${[...A.relies.keys()].map((x) => RES[x]).join(' et ') || 'Compte'} relié${A.relies.size > 1 ? 's' : ''}.${n ? ` ${n} post${n > 1 ? 's' : ''} programmé${n > 1 ? 's' : ''} repass${n > 1 ? 'ent' : 'e'} en brouillon : reprogramme-${n > 1 ? 'les' : 'le'} pour de vrai` : ' Un post programmé part maintenant pour de vrai'}`, false, 9000); }
 function dessinerReglages() {
   const z = $('#v-reglages'), supp = [...A.posts.values()].filter((p) => p.supprimeLe).length;
   z.innerHTML = `<div class="reg-p">
-  <section><h2>Comptes</h2>${NOMS.map((n) => `<div class="res">${net(n)}<span><b>${RES[n]}</b><small class="${relies.has(n) ? 'ok' : 'ambre'}">${relies.has(n) ? 'Relié' : 'Pas encore relié'}</small></span></div>`).join('')}</section>
+  <section><h2>Comptes</h2>${NOMS.map(ligneCompte).join('')}</section>
   <section><h2>Textes enregistrés</h2>${textes().map((t) => `<div class="un-texte" data-id="${t.id}"><input class="champ" maxlength="80" aria-label="Nom du texte" value="${ech(t.titre)}"><textarea class="champ" maxlength="5000" aria-label="Texte">${ech(t.texte)}</textarea><button class="rond" aria-label="Retirer ce texte">${ic('<path d="M5 5l10 10M15 5L5 15"/>')}</button></div>`).join('')}<button class="btn" id="r-texte">Ajouter un texte</button></section>
   <section><h2>Hashtags proposés</h2><input class="champ" id="r-tags" aria-label="Hashtags proposés" value="${ech(tags().join(' '))}"><p class="note">Séparés par un espace, proposés sous chaque légende</p></section>
   <section><h2>Place en ligne</h2><div id="r-place"></div><p class="note">Chaque vidéo sera effacée 24 h après sa publication. Au-delà de 85 %, la réserve attend sur ce Mac</p>${supp ? `<button class="btn" id="r-vider">Vider la corbeille (${supp})</button>` : ''}</section>
   <section><h2>Ce Mac</h2><p class="note" id="r-mac">Les vidéos d’origine restent dans Chrome, pour YouTube et pour l’aperçu</p><button class="btn" id="r-sortir">Se déconnecter</button></section></div>`;
+  $$('[data-relier]', z).forEach((x) => { x.onclick = () => relierMeta(x); });
+  $$('[data-delier]', z).forEach((x) => { x.onclick = async () => { if (!x.dataset.sur) { x.dataset.sur = 1; x.textContent = 'Délier pour de bon'; x.classList.add('danger'); return; } x.disabled = true; try { await A.serveur({ action: 'delier', reseau: x.dataset.delier }); await A.relire(); dire(`${RES[x.dataset.delier]} délié, plus rien n’y part`); } catch (e) { dire(e.message); } document.activeElement.blur(); dessinerReglages(); }; });
   majPlace(); navigator.storage?.estimate?.().then((e) => { const x = $('#r-mac'); if (x && e.usage) x.textContent = `${mo(e.usage)} de vidéos d’origine gardées dans Chrome, pour YouTube et pour l’aperçu`; });
   $$('.un-texte', z).forEach((l) => {
     const t = A.textes.get(l.dataset.id), [a, x] = [$('input', l), $('textarea', l)];
@@ -580,7 +620,9 @@ const porte = $('#entree');
 function montrerPorte(t = '') { porte.hidden = false; $('.app').inert = true; $('#e-dit').textContent = t; setTimeout(() => $('#e-code').focus(), 30); }
 function carton(titre, texte, bouton, action) { const z = document.createElement('div'); z.className = 'entree'; z.innerHTML = `<form><p class="marque"><span></span>Vitrine</p><p class="dit" style="color:inherit;margin:0 0 18px">${ech(titre)}<br><span style="color:var(--c-encre2)">${ech(texte)}</span></p><button>${ech(bouton)}</button></form>`; document.body.append(z); $('form', z).onsubmit = (e) => { e.preventDefault(); action(z); }; }
 let monte = false;
-function montrer() { entre = true; $('.app').inert = false; if (!monte) { monte = true; dessiner(); poserSeg($('#seg'), true); defile.scrollTop = 200; vivants().slice(0, 60).forEach((p) => { const i = new Image(); i.src = image(p); i.decode?.().catch(() => {}); }); setInterval(() => { if (!tenu && !b) dessiner(); else ligneH(); }, 30000); } else dessiner(); }
+function montrer() { entre = true; $('.app').inert = false; if (!monte) { monte = true; dessiner(); poserSeg($('#seg'), true); defile.scrollTop = 200; vivants().slice(0, 60).forEach((p) => { const i = new Image(); i.src = image(p); i.decode?.().catch(() => {}); }); setInterval(() => { if (!tenu && !b) dessiner(); else ligneH(); suivreSorties(); }, 30000); } else dessiner(); }
+/* autour de l'heure d'un post, l'appli va voir où il en est */
+function suivreSorties() { if (document.hidden || !relies.size || A.etat().attente || tenu) return; const t = Date.now(); if (vivants().some((p) => p.quand && !p.brouillon && p.quand - t < 16 * 60e3 && t - p.quand < 3 * 3600e3 && !publie(p))) { lu = t; A.relire().then(() => { if (b && b.id) { remplirDroite(); remplirPied(); } }).catch(() => {}); } }
 $('#e-form').onsubmit = async (e) => {
   e.preventDefault(); const c = $('#e-code'), x = $('#e-entrer'); if (!c.value) return; x.disabled = true; $('#e-dit').textContent = '';
   try { await A.entrer(c.value); c.value = ''; montrer(); anime(porte, [{ opacity: 1 }, { opacity: 0 }], R).onfinish = () => { porte.hidden = true; }; } catch (er) { $('#e-dit').textContent = er.statut && !/ne correspond|Trop d|refusée|prête|autorisé/.test(er.message) ? 'Connexion impossible, réessaie' : er.message; c.select(); }
@@ -597,6 +639,6 @@ async function partir(prendre) {
   if (!(await verrou(prendre))) { carton('Vitrine est déjà ouverte dans un autre onglet', '', 'L’utiliser ici', (z) => { z.remove(); partir(true); }); return; }
   await A.demarrer();
   if (!A.connecte()) { montrerPorte(); return; }
-  montrer(); try { await A.entrer(); lu = Date.now(); } catch (e) { if (e.session === false && !A.connecte()) { entre = false; montrerPorte('Ta connexion a expiré, retape ton code'); } else if (/prête|autorisé/.test(e.message)) { entre = false; montrerPorte(e.message); } else majSauve(); }
+  montrer(); try { await A.entrer(); lu = Date.now(); retourLiaison(); } catch (e) { if (e.session === false && !A.connecte()) { entre = false; montrerPorte('Ta connexion a expiré, retape ton code'); } else if (/prête|autorisé/.test(e.message)) { entre = false; montrerPorte(e.message); } else majSauve(); }
 }
 partir();
