@@ -1,8 +1,8 @@
 /* Écran de Vitrine : calendrier, réserve, listes, éditeur, couvertures, réglages. Les règles sont dans logique.js,
    les données dans atelier.js. Issu de la maquette 3 validée le 02/12/2026. */
-import { RES, NOMS, LIM, JOURS, JL, MOIS, MC, dx2, heure, iso, jour0, plusJ, rangJ, lundi, memeJ, duree, minute, borne, quandDit, mo, trop, statut, etatReseau, verifs, blocage } from './logique.js?v=0ce33e5f5b';
-import { calme, R, B, V, anime, stoppe, poserSeg } from './mouvement.js?v=0ce33e5f5b';
-import { creerAtelier } from './atelier.js?v=0ce33e5f5b';
+import { RES, NOMS, LIM, JOURS, JL, MOIS, MC, dx2, heure, iso, jour0, plusJ, rangJ, lundi, memeJ, duree, minute, borne, quandDit, mo, trop, statut, etatReseau, verifs, blocage } from './logique.js?v=e4d7c0792e';
+import { calme, R, B, V, anime, stoppe, poserSeg } from './mouvement.js?v=e4d7c0792e';
+import { creerAtelier } from './atelier.js?v=e4d7c0792e';
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const ICO = {

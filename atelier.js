@@ -1,12 +1,12 @@
 /* Atelier : tout ce que l'appli sait (posts, vidéos, textes, photos, réglages), gardé sur le Mac et dans la base.
    L'écran (interface.js) ne parle qu'à lui. */
-import { CONFIG } from './config.js?v=0ce33e5f5b';
-import { creerNuage } from './nuage.js?v=0ce33e5f5b';
-import { creerDepot } from './depot.js?v=0ce33e5f5b';
-import { creerConvoi } from './convoi.js?v=0ce33e5f5b';
-import { coffre } from './coffre.js?v=0ce33e5f5b';
-import { lireVideo, lirePhoto, enJpeg, remplir } from './video.js?v=0ce33e5f5b';
-import { nomPropre, versLigne, depuisLigne, videoVersLigne, videoDepuisLigne, aPurger, nouveauPost } from './logique.js?v=0ce33e5f5b';
+import { CONFIG } from './config.js?v=e4d7c0792e';
+import { creerNuage } from './nuage.js?v=e4d7c0792e';
+import { creerDepot } from './depot.js?v=e4d7c0792e';
+import { creerConvoi } from './convoi.js?v=e4d7c0792e';
+import { coffre } from './coffre.js?v=e4d7c0792e';
+import { lireVideo, lirePhoto, enJpeg, remplir } from './video.js?v=e4d7c0792e';
+import { nomPropre, versLigne, depuisLigne, videoVersLigne, videoDepuisLigne, aPurger, nouveauPost } from './logique.js?v=e4d7c0792e';
 
 const garde = { lire: (k) => { try { return JSON.parse(localStorage.getItem(`vitrine-${k}`)); } catch { return null; } }, ecrire: (k, v) => { try { v === null || v === undefined ? localStorage.removeItem(`vitrine-${k}`) : localStorage.setItem(`vitrine-${k}`, JSON.stringify(v)); } catch { /* mémoire pleine : la base reste la référence */ } } };
 const uuid = () => crypto.randomUUID(), PLACE = 1e9, PLACE_RESERVE = 0.85e9, PLACE_STOP = 0.97e9;
@@ -49,7 +49,7 @@ export function creerAtelier({ surDonnees, surVideo, surEtat }) {
   const vivants = (id) => [...posts.values()].filter((p) => !p.supprimeLe && p.video === id);
   const convoi = creerConvoi({
     coffre, surVideo,
-    ouvrier(fichier, dit) { const w = new Worker(new URL('./reduire.js?v=0ce33e5f5b', import.meta.url), { type: 'module' }); w.onmessage = (e) => { dit(e.data); if (e.data.fini || e.data.erreur) w.terminate(); }; w.onerror = (e) => { dit({ erreur: `Réduction impossible (${e.message || 'erreur'})` }); w.terminate(); }; w.postMessage({ fichier }); return { arreter: () => w.terminate() }; },
+    ouvrier(fichier, dit) { const w = new Worker(new URL('./reduire.js?v=e4d7c0792e', import.meta.url), { type: 'module' }); w.onmessage = (e) => { dit(e.data); if (e.data.fini || e.data.erreur) w.terminate(); }; w.onerror = (e) => { dit({ erreur: `Réduction impossible (${e.message || 'erreur'})` }); w.terminate(); }; w.postMessage({ fichier }); return { arreter: () => w.terminate() }; },
     async televerser(id, blob, o) { const chemin = `${dossier()}/videos/${id}.mp4`; await nuage.televerser(chemin, blob, { type: 'video/mp4', ...o }); return chemin; },
     async surFait(id, { chemin, octets }) { const v = videos.get(id); if (!v) return; Object.assign(v, { chemin, octets, etat: 'envoyee' }); depot.poser('vitrine_videos', videoVersLigne(v)); await majPlace(); reprendre(); },
   });

@@ -1,6 +1,8 @@
 /* Nuage : connexion par code, session, base et fichiers Supabase. Repris de maison-sud/page/nuage.js. Aucune bibliothèque ;
    fetch, horloge, mémoire et envoi de fichier sont injectés pour les tests. */
 export function creerNuage({ url, cle, compte, seau = 'vitrine', fetch: f = globalThis.fetch.bind(globalThis), memoire, horloge = () => Date.now(), XHR = globalThis.XMLHttpRequest }) {
+  /* le service de fichiers répond 400 et met le vrai code dans le message (403 connexion expirée, 413 trop lourd) */
+  const vraiStatut = (s, t) => { if (s !== 400) return s; try { return +JSON.parse(t).statusCode || s; } catch { return s; } };
   const enTetes = { apikey: cle, 'Content-Type': 'application/json' };
   const traduire = (j) => {
     const m = (j && (j.error_code || j.msg || j.error_description || j.message)) || '';
@@ -31,7 +33,7 @@ export function creerNuage({ url, cle, compte, seau = 'vitrine', fetch: f = glob
     const s = await session(); if (!s) throw sansSession();
     const r = await f(`${url}${chemin}`, { method: methode, headers: { ...enTetes, Authorization: `Bearer ${s.access_token}`, ...(o.prefer ? { Prefer: o.prefer } : {}) }, ...(o.corps !== undefined ? { body: JSON.stringify(o.corps) } : {}) });
     if (r.status === 401 && !deuxieme) { const c = memoire.lire(); if (c) memoire.ecrire({ ...c, expires_at: 0 }); return requete(methode, chemin, o, true); }
-    if (!r.ok) { let t = ''; try { t = (await r.text()).slice(0, 200); } catch (e) { t = ''; } const e = new Error(`${chemin.split('?')[0]} : HTTP ${r.status} ${t}`); e.statut = r.status; throw e; }
+    if (!r.ok) { let t = ''; try { t = await r.text(); } catch (e) { t = ''; } const e = new Error(`${chemin.split('?')[0]} : HTTP ${r.status} ${t.slice(0, 200)}`); e.statut = chemin.startsWith('/storage/') ? vraiStatut(r.status, t) : r.status; throw e; }
     return r;
   }
   return {
@@ -54,7 +56,7 @@ export function creerNuage({ url, cle, compte, seau = 'vitrine', fetch: f = glob
           const x = new XHR(); x.open('POST', `${url}/storage/v1/object/${seau}/${chemin}`);
           x.setRequestHeader('apikey', cle); x.setRequestHeader('Authorization', `Bearer ${s.access_token}`); x.setRequestHeader('Content-Type', type); x.setRequestHeader('x-upsert', 'true'); x.setRequestHeader('cache-control', 'max-age=31536000');
           x.upload.onprogress = (e) => { if (e.lengthComputable) progres(e.loaded / e.total); };
-          x.onload = () => { if (x.status >= 200 && x.status < 300) ok(); else { const e = new Error(`Envoi refusé : HTTP ${x.status} ${String(x.responseText || '').slice(0, 160)}`); e.statut = x.status; ko(e); } };
+          x.onload = () => { if (x.status >= 200 && x.status < 300) ok(); else { const e = new Error(`Envoi refusé : HTTP ${x.status} ${String(x.responseText || '').slice(0, 160)}`); e.statut = vraiStatut(x.status, x.responseText); ko(e); } };
           x.onerror = () => ko(new Error('Pas de réseau')); x.onabort = () => ko(new Error('Arrêté'));
           signal?.addEventListener('abort', () => x.abort(), { once: true }); x.send(blob);
         });
